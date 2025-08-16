@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 import Foundation
 
 
@@ -47,5 +48,72 @@ struct CustomTextField: View {
                 .fill(.white)
                 .frame(height: 2)
         }
+    }
+}
+
+
+struct CustomSecureField: View {
+    var placeholder: String
+    var image: String?
+    @Binding var text: String
+    
+    @State private var showPassword = false
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 20) {
+                if let image {
+                    Image(systemName: image)
+                        .foregroundStyle(.white)
+                        .frame(width: 20, height: 20)
+                }
+                if showPassword {
+                    TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(.white))
+                        .textInputAutocapitalization(.never)
+                        .foregroundStyle(.white)
+                        .frame(height: 50)
+                } else {
+//                    SecureField("", text: $text, prompt: Text(placeholder).font(.h2).foregroundStyle(.syncGrey))
+//                        .foregroundStyle(.syncBlack)
+//                        .h2Style()
+//                        .frame(height: 50)
+//                        .padding(.trailing, 10)
+                    SecureField("", text: $text, prompt: Text(placeholder).foregroundStyle(.white))
+                        .textInputAutocapitalization(.never)
+                        .foregroundStyle(.white)
+                        .frame(height: 50)
+                }
+                
+                Spacer()
+                
+                Button {
+                    showPassword.toggle()
+                } label: {
+                    Image(systemName: showPassword ? "eye" : "eye.slash")
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 20, height: 20)
+                .padding(.trailing, 4)
+            }
+            Rectangle()
+                .fill(.white)
+                .frame(height: 2)
+        }
+    }
+}
+
+
+
+struct WebView: UIViewRepresentable {
+    let url: URL
+
+    func makeUIView(context: Context) -> WKWebView {
+        return WKWebView()
+    }
+    
+    func updateUIView(_ webView: WKWebView, context: Context) {
+
+        let request = URLRequest(url: url)
+        webView.load(request)
     }
 }

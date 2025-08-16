@@ -10,8 +10,10 @@ struct SignInView: View {
     @State private var password: String = ""
     
     @State private var showAlert = false
-    
     @State private var isLoading = false
+    
+    @State private var isPresentEULA = false
+    @State private var isPresentPrivacyPolicy = false
     
     var body: some View {
         VStack(spacing: 20) {
@@ -24,7 +26,7 @@ struct SignInView: View {
             Spacer()
             
             CustomTextField(placeholder: "Email", image: "envelope.fill", text: $email)
-            CustomTextField(placeholder: "Password", image: "lock.fill", text: $password)
+            CustomSecureField(placeholder: "Password", image: "lock.fill", text: $password)
             
             Button {
                 Task {
@@ -71,6 +73,30 @@ struct SignInView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             
+            VStack(alignment: .center) {
+                Text("By creating an account with with MouseTrade")
+                
+                Group {
+                    Text("you agree to our ") + Text("Privacy policy ").bold() + Text("and agree")
+                }
+                .onTapGesture {
+                    isPresentPrivacyPolicy = true
+                }
+                
+                Group {
+                    Text("to our ") + Text("End User License Agreement (EULA)").bold()
+                }
+                .onTapGesture {
+                    isPresentEULA = true
+                }
+            }
+            .multilineTextAlignment(.center)
+            .font(.caption)
+            .foregroundStyle(.white)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            .cornerRadius(8)
+            
             Spacer()
             
             NavigationLink {
@@ -91,6 +117,22 @@ struct SignInView: View {
             }
         } message: {
             Text("Invalid Credentials")
+        }
+        .sheet(isPresented: $isPresentEULA) {
+            NavigationStack {
+                WebView(url: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                    .ignoresSafeArea()
+                    .navigationTitle("EULA")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+        .sheet(isPresented: $isPresentPrivacyPolicy) {
+            NavigationStack {
+                WebView(url: URL(string: "https://www.mousetrade.app/privacy-policy")!)
+                    .ignoresSafeArea()
+                    .navigationTitle("Privacy Policy")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
         }
     }
 }

@@ -7,23 +7,43 @@ struct ForgotPasswordView: View {
     @State private var showAlert = false
     @State private var alertMessage = ""
     
+    @State private var isLoading = false
+    
 
     var body: some View {
         VStack(spacing: 40) {
+            Spacer()
             
             Text("Input your email to reset your password")
+                .foregroundStyle(.white)
+                .font(.title).bold()
             
-            Spacer()
+//            Spacer()
 
-            TextField("Enter your email", text: $email)
+//            TextField("Enter your email", text: $email)
+            CustomTextField(placeholder: "Enter your email", image: "envelope.fill", text: $email)
 
             Button {
                 Task {
+                    isLoading = true
                     await resetPassword()
+                    isLoading = false
                 }
             } label: {
-                Text("Send password reset e-mail")
-                    .padding(.vertical, 10)
+//                Text("Send password reset e-mail")
+//                    .padding(.vertical, 10)
+                HStack {
+                    if isLoading {
+                        ProgressView()
+                            .foregroundStyle(.white)
+                    }
+                    Text("Send password reset e-mail")
+                }
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity)
+                .frame(height: 55)
+                .background(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             .background(
                 Rectangle()
@@ -32,6 +52,8 @@ struct ForgotPasswordView: View {
             
             Spacer()
         }
+        .padding(.horizontal, 32)
+        .backgroundColour()
         .alert(isPresented: $showAlert) {
             Alert(title: Text("Password Reset"), message: Text(alertMessage), dismissButton: .default(Text("OK")))
         }
@@ -47,3 +69,11 @@ struct ForgotPasswordView: View {
         showAlert = true
     }
 }
+
+
+#Preview {
+    NavigationStack {
+        ForgotPasswordView()
+    }
+}
+
