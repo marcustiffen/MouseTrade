@@ -22,6 +22,7 @@ struct ForgotPasswordView: View {
 
 //            TextField("Enter your email", text: $email)
             CustomTextField(placeholder: "Enter your email", image: "envelope.fill", text: $email)
+                .keyboardType(.emailAddress)
 
             Button {
                 Task {

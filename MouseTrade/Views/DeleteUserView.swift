@@ -3,16 +3,6 @@ import SwiftUI
 
 
 struct DeleteUserView: View {
-//
-//    @EnvironmentObject var profileModel: ProfileModel
-//    
-//    var body: some View {
-//        Button(role: .destructive) {
-//            print("Pressed")
-//        } label: {
-//            Text("Delete")
-//        }
-//    }
     
     @Binding var isAuthenticated: Bool
     
@@ -27,15 +17,17 @@ struct DeleteUserView: View {
     @State private var isLoading = false
     
     var body: some View {
-        VStack(spacing: 10) {
-            Text("Hang on! We need to double-check it's you before we go ahead with deleting your account.")
+        VStack(spacing: 40) {
+            Spacer()
             
-            TextField("Email", text: $email)
-                .keyboardType(.emailAddress)
-                .autocorrectionDisabled(true)
-                .textInputAutocapitalization(.never)
+            Text("Please confirm your identity before deleting your account!")
+                .bold()
+                .font(.title)
             
-            SecureField("Password", text: $password)
+            
+            CustomTextField(placeholder: "Email", image: "envelope.fill", text: $email)
+            
+            CustomSecureField(placeholder: "Password", image: "lock.fill", text: $password)
                 
             Button {
                 // Validate inputs first
@@ -54,22 +46,22 @@ struct DeleteUserView: View {
                         errorMessage = "Invalid email or password. Please try again."
                         showError = true
                     }
+                    isLoading = true
                 }
                 
             } label: {
                 HStack {
                     if isLoading {
                         ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            .scaleEffect(0.8)
+                            .foregroundStyle(.white)
                     }
                     Text(isLoading ? "Deleting..." : "Delete")
                 }
-                .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .foregroundStyle(.red)
-                )
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 55)
+                .background(.red)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             .disabled(isLoading)
             
@@ -79,15 +71,27 @@ struct DeleteUserView: View {
                 ForgotPasswordView()
             } label: {
                 Text("Forgot your password?")
+                    .foregroundStyle(.white)
                     .bold()
             }
             
             Spacer()
         }
+        .padding(.horizontal, 32)
+        .backgroundColour()
         .alert("Error", isPresented: $showError) {
             Button("OK") { }
         } message: {
             Text(errorMessage)
         }
+    }
+}
+
+
+#Preview {
+    NavigationStack {
+        DeleteUserView(isAuthenticated: .constant(true))
+            .environmentObject(ProfileModel()) // Provide a mock ProfileModel
+            .preferredColorScheme(.dark)
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 
-struct Land: Codable, Equatable, Hashable {
+struct Land: Identifiable, Codable, Equatable, Hashable {
     
     let id: String
     var locations: [String]?

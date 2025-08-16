@@ -91,7 +91,7 @@ class ShiftTradeViewModel: ObservableObject {
             
         } catch ShiftTradeError.duplicateTradeRequest {
             isLoading = false
-            showError("You have already sent a trade request for these shifts.")
+            showError("There is an active trade request for this shift.")
             
         } catch {
             isLoading = false

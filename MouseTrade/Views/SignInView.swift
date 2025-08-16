@@ -26,6 +26,7 @@ struct SignInView: View {
             Spacer()
             
             CustomTextField(placeholder: "Email", image: "envelope.fill", text: $email)
+                .keyboardType(.emailAddress)
             CustomSecureField(placeholder: "Password", image: "lock.fill", text: $password)
             
             Button {
@@ -50,7 +51,8 @@ struct SignInView: View {
                         ProgressView()
                             .foregroundStyle(.white)
                     }
-                    Text("Sign in")
+//                    Text("Sign in")
+                    Text(isLoading ? "Signing in..." : "Sign in")
                 }
                 .foregroundStyle(.black)
                 .frame(maxWidth: .infinity)

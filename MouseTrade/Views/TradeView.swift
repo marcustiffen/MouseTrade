@@ -41,6 +41,7 @@ class TradeViewModel: ObservableObject {
             
         } catch {
             errorMessage = "Failed to load trade requests: \(error.localizedDescription)"
+            isLoading = false
         }
         
         isLoading = false
@@ -150,89 +151,6 @@ class TradeViewModel: ObservableObject {
 }
 
 
-
-//struct TradeView: View {
-//    @StateObject var viewModel = TradeViewModel()
-//    @EnvironmentObject var profileModel: ProfileModel
-//    
-//    var body: some View {
-//        VStack(spacing: 0) {
-//            if viewModel.isLoading {
-//                Spacer()
-//                ProgressView("Loading trade requests...")
-//                Spacer()
-//            } else if let errorMessage = viewModel.errorMessage {
-//                Spacer()
-//                Text(errorMessage)
-//                    .foregroundColor(.red)
-//                    .multilineTextAlignment(.center)
-//                    .padding()
-//                Spacer()
-//            } else if viewModel.incomingTradeRequests.isEmpty {
-//                Spacer()
-//                VStack {
-//                    Image(systemName: "arrow.up.arrow.down.circle")
-//                        .font(.system(size: 50))
-//                        .foregroundColor(.gray)
-//                    Text("No trade requests")
-//                        .font(.title2)
-//                        .foregroundColor(.gray)
-//                    Text("Trade requests will appear here")
-//                        .font(.caption)
-//                        .foregroundColor(.gray)
-//                }
-//                Spacer()
-//            } else {
-//                List {
-//                    if !viewModel.incomingTradeRequests.isEmpty {
-//                        Section(header: Text("Incoming Requests")) {
-//                            ForEach(viewModel.incomingTradeRequests, id: \.id) { trade in
-//                                IncomingTradeRequestRow(trade: trade)
-//                                    .swipeActions(edge: .leading) {
-//                                        Button {
-//                                            viewModel.showAcceptTradeAlert(for: trade)
-//                                        } label: {
-//                                            Label("Accept", systemImage: "checkmark")
-//                                        }
-//                                        .tint(.green)
-//                                    }
-//                                    .swipeActions(edge: .trailing) {
-//                                        Button {
-//                                            viewModel.showDeclineTradeAlert(for: trade)
-//                                        } label: {
-//                                            Label("Decline", systemImage: "xmark")
-//                                        }
-//                                        .tint(.red)
-//                                    }
-//                            }
-//                        }
-//                    }
-//                }
-//                .clipShape(RoundedRectangle(cornerRadius: 10))
-//                .padding()
-//                .listStyle(.plain)
-//                //                    .listStyle(.insetGrouped)
-//            }
-//        }
-//        .refreshable {
-//            viewModel.refreshData()
-//        }
-//        .backgroundColour()
-//        .navigationTitle("Trade Requests")
-//        .alert(viewModel.alertTitle, isPresented: $viewModel.showingAlert) {
-//            Button("Cancel", role: .cancel) {
-//                viewModel.pendingTradeAction = nil
-//            }
-//            Button("Confirm") {
-//                viewModel.pendingTradeAction?()
-//                viewModel.pendingTradeAction = nil
-//            }
-//        } message: {
-//            Text(viewModel.alertMessage)
-//        }
-//        
-//    }
-//}
 
 struct TradeView: View {
     @StateObject var viewModel = TradeViewModel()

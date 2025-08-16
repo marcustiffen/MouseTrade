@@ -46,47 +46,52 @@ struct EditProfileView: View {
     
     
     var body: some View {
-        List {
-            Section {
-                if !isEditMode {
-                    Text("Name: \(profileModel.user?.name ?? "")")
-                    Text("HubId: \(profileModel.user?.hubId ?? "")")
-                    Text("Selected Land: \(profileModel.user?.selectedLand?.id.replacingOccurrences(of: "_", with: " ") ?? "")")
-                } else {
-                    TextField("Edit your name", text: $editingName)
-                    TextField("Edit your HubId", text: $editingHubId)
-                    Picker("Edit your Land", selection: $selectedLand) {
-                        Text("Select a Land").tag(nil as Land?)
-                        
-                        ForEach(landManager.lands, id: \.id) { land in
-                            Text(land.id.replacingOccurrences(of: "_", with: " ")).tag(Optional(land))
+        VStack {
+            List {
+                Section {
+                    if !isEditMode {
+                        Text("Name: \(profileModel.user?.name ?? "")")
+                            .listRowBackground(Color.white.opacity(0.1))
+                        Text("HubId: \(profileModel.user?.hubId ?? "")")
+                            .listRowBackground(Color.white.opacity(0.1))
+                        Text("Selected Land: \(profileModel.user?.selectedLand?.id.replacingOccurrences(of: "_", with: " ") ?? "")")
+                            .listRowBackground(Color.white.opacity(0.1))
+                    } else {
+                        TextField("Edit your name", text: $editingName)
+                            .listRowBackground(Color.white.opacity(0.1))
+                        TextField("Edit your HubId", text: $editingHubId)
+                            .listRowBackground(Color.white.opacity(0.1))
+                        Picker("Edit your Land", selection: $selectedLand) {
+                            Text("Select a Land").tag(nil as Land?)
+                            
+                            ForEach(landManager.lands, id: \.id) { land in
+                                Text(land.id.replacingOccurrences(of: "_", with: " ")).tag(Optional(land))
+                            }
                         }
+                        .listRowBackground(Color.white.opacity(0.1))
+                        .pickerStyle(.menu)
+                        .onChange(of: selectedLand) {
+                            print(selectedLand as Any)
+                        }
+                        
                     }
-                    .pickerStyle(.menu)
-                    .onChange(of: selectedLand) {
-                        print(selectedLand as Any)
-                    }
-                    
                 }
-            }
-            
-            Section {
-//                Button {
-//                    Task {
-//                        try await viewModel.changeEmail(email: (profileModel.user?.email)!)
-//                    }
-//                } label: {
-//                    Text("Update Email")
-//                }
                 
-                Button {
-                    Task {
-                        try await viewModel.resetPassword(email: profileModel.user?.email ?? "")
+                Section {
+                    
+                    Button {
+                        Task {
+                            try await viewModel.resetPassword(email: profileModel.user?.email ?? "")
+                        }
+                    } label: {
+                        Text("Reset Password")
                     }
-                } label: {
-                    Text("Reset Password")
+                    .listRowBackground(Color.white.opacity(0.1))
                 }
             }
+            .scrollContentBackground(.hidden) // hide default List background
+            .background(Color.mouseTradeBlue) // your custom background
+            .listStyle(.insetGrouped)
         }
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .backgroundColour()

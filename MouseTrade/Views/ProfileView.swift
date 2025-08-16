@@ -12,53 +12,11 @@ struct ProfileView: View {
     
     var body: some View {
         VStack {
-//            List {
-//                Section("Shift Info") {
-//                    NavigationLink {
-//                        EditProfileView(editingName: profileModel.user?.name ?? "", editingHubId: profileModel.user?.hubId ?? "")
-//                            .environmentObject(profileModel)
-//                    } label: {
-//                        Text("Edit Profile")
-//                    }
-//                    
-//                    
-//                    NavigationLink {
-//                        MyShiftsView()
-//                            .environmentObject(profileModel)
-//                    } label: {
-//                        Text("My Shifts")
-//                    }
-//                }
-//                
-//                Section("General Info") {
-//                    Button {
-//                        Task {
-//                            try profileModel.signOut()
-//                            isAuthenticated = false
-//                        }
-//                    } label: {
-//                        Text("Sign out")
-//                    }
-//                    
-//                    Button(role: .destructive) {
-//                        Task {
-//                            navigateToDeleteUser = true
-//                        }
-//                    } label: {
-//                        Text("Delete account")
-//                    }
-//                }
-//            }
-//            .listStyle(.plain)
-//            .clipShape(RoundedRectangle(cornerRadius: 10))
             List {
                 Section("Shift Info") {
                     NavigationLink("Edit Profile") {
-                        EditProfileView(
-                            editingName: profileModel.user?.name ?? "",
-                            editingHubId: profileModel.user?.hubId ?? ""
-                        )
-                        .environmentObject(profileModel)
+                        EditProfileView(editingName: profileModel.user?.name ?? "", editingHubId: profileModel.user?.hubId ?? "")
+                            .environmentObject(profileModel)
                     }
                     .listRowBackground(Color.white.opacity(0.1))
                     

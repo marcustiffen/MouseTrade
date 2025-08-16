@@ -103,6 +103,45 @@ struct CustomSecureField: View {
 }
 
 
+struct CustomPicker<T: Hashable & Identifiable>: View {
+    let title: String
+    let options: [T]
+    @Binding var selection: T?
+    let display: (T) -> String
+    
+    var body: some View {
+        Menu {
+            ForEach(options) { option in
+                Button {
+                    selection = option
+                } label: {
+                    HStack {
+                        Text(display(option))
+                        if selection?.id == option.id {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            HStack {
+                Text(selection.map(display) ?? title)
+                    .foregroundColor(selection == nil ? .gray : .black)
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .foregroundColor(.gray)
+            }
+            .padding()
+            .frame(maxWidth: .infinity)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .shadow(radius: 1)
+        }
+    }
+}
+
+
+
 
 struct WebView: UIViewRepresentable {
     let url: URL
