@@ -4,8 +4,8 @@ import Network
 
 struct ContentView: View {
     
-    @State private var isAuthenticated: Bool = false
-    @StateObject var profileModel = ProfileModel()
+    @Binding var isAuthenticated: Bool
+    @EnvironmentObject var profileModel: ProfileModel
     
     @StateObject var networkManager = NetworkManager()
     
@@ -28,22 +28,22 @@ struct ContentView: View {
                     .padding()
             }
         }
-        .onAppear {
-            Task {
-                await checkUser()
-            }
-        }
+//        .onAppear {
+//            Task {
+//                await checkUser()
+//            }
+//        }
     }
     
-    func checkUser() async {
-        let loadedUser = await profileModel.loadCurrentUser()
-        print(loadedUser?.uid ?? "No user logged in")
-        if loadedUser != nil {
-            self.isAuthenticated = true
-        } else {
-            self.isAuthenticated = false
-        }
-    }
+//    func checkUser() async {
+//        let loadedUser = await profileModel.loadCurrentUser()
+//        print(loadedUser?.uid ?? "No user logged in")
+//        if loadedUser != nil {
+//            self.isAuthenticated = true
+//        } else {
+//            self.isAuthenticated = false
+//        }
+//    }
 }
 
 

@@ -18,7 +18,8 @@ struct MouseTradeApp: App {
     
     var body: some Scene {
         WindowGroup {
-            ContentView()
+//            ContentView()
+            SplashView()
                 .preferredColorScheme(.dark)
                 .environmentObject(landManager)
         }

@@ -112,38 +112,6 @@ struct SignUpView: View {
             CustomPicker(title: "Select your Land", options: landManager.lands, selection: $viewModel.selectedLand) { land in
                 land.id.replacingOccurrences(of: "_", with: " ")
             }
-
-//            Button {
-//                Task {
-//                    isLoading = true
-//                    do {
-//                        try await viewModel.createAccount()
-//                        let loadedUser = await profileModel.loadCurrentUser()
-//                        if loadedUser != nil {
-//                            self.isAuthenticated = true
-//                        } else {
-//                            self.isAuthenticated = false
-//                        }
-//                    } catch {
-//                        print(error)
-//                    }
-//                    isLoading = false
-//                }
-//            } label: {
-//                HStack {
-//                    if isLoading {
-//                        ProgressView()
-//                            .foregroundStyle(.white)
-//                    }
-//                    Text("Create account")
-//                }
-//                .foregroundStyle(.black)
-//                .frame(maxWidth: .infinity)
-//                .frame(height: 55)
-//                .background(viewModel.selectedLand == nil ? .gray : .white)
-//                .clipShape(RoundedRectangle(cornerRadius: 10))
-//            }
-//            .disabled(viewModel.selectedLand == nil)
             
             Button {
                 Task {
@@ -170,7 +138,7 @@ struct SignUpView: View {
                         ProgressView()
                             .foregroundStyle(.white)
                     }
-                    Text("Create account")
+                    Text(isLoading ? "Creating account..." : "Create account")
                 }
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
