@@ -10,8 +10,8 @@ struct SplashView: View {
     var body: some View {
         ZStack {
             if !loadingUser {
-                    ContentView(isAuthenticated: $isAuthenticated)
-                        .environmentObject(profileModel)
+                ContentView(isAuthenticated: $isAuthenticated)
+                    .environmentObject(profileModel)
             } else {
                 ProgressView("Loading user")
             }

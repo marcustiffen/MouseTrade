@@ -273,7 +273,7 @@ struct ShiftRowView: View {
                         Button {
                             showHubId = false
                         } label: {
-                            Text("\(shift.acceptedBy?.hubId ?? "Not accepted yet")")
+                            Text("\(shift.hubId)")
                         }
                     }
                 }
