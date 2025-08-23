@@ -8,16 +8,16 @@ class HomeViewModel: ObservableObject {
     @Published var shifts: [Shift] = []
     private var lastDocument: DocumentSnapshot? = nil
     
-    func loadShifts(land: Land) {
-        Task {
-            let (newShifts, lastDocument) = try await ShiftManager.shared.getAllShifts(dateDescending: nil, forLand: land.id, location: nil, status: "available", count: 5, lastDocument: lastDocument)
-            
-            self.shifts.append(contentsOf: newShifts)
-            if let lastDocument {
-                self.lastDocument = lastDocument
-            }
-        }
-    }
+//    func loadShifts(land: Land) {
+//        Task {
+//            let (newShifts, lastDocument) = try await ShiftManager.shared.getAllShifts(dateDescending: nil, forLand: land.id, location: nil, status: "available", count: 5, lastDocument: lastDocument)
+//            
+//            self.shifts.append(contentsOf: newShifts)
+//            if let lastDocument {
+//                self.lastDocument = lastDocument
+//            }
+//        }
+//    }
     
 }
 

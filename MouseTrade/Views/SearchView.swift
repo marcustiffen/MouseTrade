@@ -1,28 +1,41 @@
+// MARK: Version
 import SwiftUI
 import FirebaseFirestore
-
 
 
 @MainActor
 class SearchViewModel: ObservableObject {
     @Published var shifts: [Shift] = []
     @Published var isLoading = false
+    @Published var isLoadingMore = false  // Add this for pagination loading
     @Published var errorMessage: String?
+    @Published var hasMoreShifts = true   // Track if more shifts are available
     
     // Filter properties
     @Published var selectedLand: Land? = nil
-    @Published var selectedLocation: String? = "All" // Changed to nil instead of "All"
-    @Published var sortByDateDescending: Bool = true
+    @Published var selectedLocation: String? = "All"
+    @Published var sortByDateDescending: Bool = false
+    @Published var specificDate: Date? = nil
+    @Published var minDurationTime: Int = 0
+    @Published var maxDurationTime: Int = 14
     @Published var searchText: String = ""
     
-    // Dynamic filter options
+    // New: Week filtering
+//    @Published var filterToSpecificWeek: Bool = false
+    @Published var selectedWeekDate: Date = Date()
+    
+    // Available trade options cache
+    @Published var availableTradeOptions: [(availableShift: Shift, userShifts: [Shift])] = []
+    
     var availableLocations: [String] {
         guard let selectedLand = selectedLand else { return [] }
-        return ["All"] + (selectedLand.locations ?? []) // Add "All" option plus land-specific locations
+        return ["All"] + (selectedLand.locations ?? [])
     }
     
     var lastDocument: DocumentSnapshot?
+    private let pageSize = 5
     private let shiftManager = ShiftManager.shared
+    private let shiftTradeManager = ShiftTradeManager.shared
     private let landManager = LandManager.shared
     
     init() {
@@ -32,12 +45,15 @@ class SearchViewModel: ObservableObject {
     }
     
     func loadShifts() async {
-        Task {
-            await searchShifts(loadMore: false)
-        }
+        // Reset pagination state for fresh load
+        lastDocument = nil
+        hasMoreShifts = true
+        await searchShifts(loadMore: false)
     }
     
     func loadMoreShifts() {
+        guard hasMoreShifts && !isLoadingMore else { return }
+        
         Task {
             await searchShifts(loadMore: true)
         }
@@ -45,217 +61,163 @@ class SearchViewModel: ObservableObject {
     
     @MainActor
     private func searchShifts(loadMore: Bool) async {
-        guard !isLoading else { return }
+        // Prevent multiple concurrent loads
+        if loadMore {
+            guard !isLoadingMore else { return }
+            isLoadingMore = true
+        } else {
+            guard !isLoading else { return }
+            isLoading = true
+        }
         
-        isLoading = true
         errorMessage = nil
         
         do {
             let land = selectedLand
             let location = selectedLocation == "All" || selectedLocation == nil ? nil : selectedLocation
-//            let status = selectedStatus == "All" || selectedStatus.isEmpty ? nil : selectedStatus
             
-            let result = try await shiftManager.getAllShifts(dateDescending: sortByDateDescending, forLand: land?.id, location: location, status: "available", count: 5, lastDocument: loadMore ? lastDocument : nil)
+            // Apply week filtering if enabled
+            var dateFilter = specificDate
+//            if filterToSpecificWeek {
+//                dateFilter = selectedWeekDate
+//            }
             
+            let result = try await shiftManager.getAllShifts(
+                dateDescending: sortByDateDescending,
+                forLand: land?.id,
+                location: location,
+                status: "available",
+                specificDate: dateFilter,
+                minDurationTime: minDurationTime,
+                maxDurationTime: maxDurationTime,
+                count: pageSize,
+                lastDocument: loadMore ? lastDocument : nil
+            )
+            
+            var filteredShifts = result.items
+            
+            // Apply week filtering post-fetch if needed
+//            if filterToSpecificWeek {
+//                let weekBoundaries = ShiftTradeManager.getWeekBoundaries(for: selectedWeekDate)
+//                filteredShifts = filteredShifts.filter { shift in
+//                    shift.date >= weekBoundaries.start && shift.date <= weekBoundaries.end
+//                }
+//            }
+            
+            // Update shifts array
             if loadMore {
-                shifts.append(contentsOf: result.shifts)
+                // Append new results, avoiding duplicates
+                let newShifts = filteredShifts.filter { newShift in
+                    !shifts.contains { $0.id == newShift.id }
+                }
+                shifts.append(contentsOf: newShifts)
             } else {
-                shifts = result.shifts
+                shifts = filteredShifts
                 print("Search model shifts count: \(shifts.count)")
             }
             
+            // Update pagination state
             lastDocument = result.lastDocument
+            hasMoreShifts = result.items.count == pageSize && result.lastDocument != nil
             
         } catch {
             errorMessage = "Failed to load shifts: \(error.localizedDescription)"
         }
         
+        // Reset loading states
         isLoading = false
+        isLoadingMore = false
+    }
+    
+    /// Load available trade options for the current user
+    func loadTradeOptions(for userId: String) async {
+        do {
+            // Load pending pairs first
+            try await shiftTradeManager.loadPendingPairs()
+            
+            // Get user's available shifts
+//            let userShiftsResult = try await shiftManager.getAllShifts(
+//                dateDescending: true,
+//                forLand: nil,
+//                location: nil,
+//                status: "available",
+//                specificDate: nil,
+//                minDurationTime: nil,
+//                maxDurationTime: nil,
+//                count: 50,
+//                lastDocument: nil
+//            )
+            let userShiftsResult = try await shiftManager.getMyOriginalShifts(currentUserId: userId)
+            
+//            let userOwnedShifts = userShiftsResult.items.filter { $0.userId == userId }
+            
+            let availableUserShifts = try await shiftTradeManager.getAvailableShiftsForTrading(
+                userShifts: userShiftsResult.shifts,
+                userId: userId
+            )
+            
+            // Get valid trade combinations
+            let tradeOptions = shiftTradeManager.getValidTradeOptions(
+                availableShifts: shifts,
+                userShifts: availableUserShifts,
+                userId: userId
+            )
+            
+            await MainActor.run {
+                self.availableTradeOptions = tradeOptions
+            }
+            
+        } catch {
+            await MainActor.run {
+                self.errorMessage = "Failed to load trade options: \(error.localizedDescription)"
+            }
+        }
     }
     
     func applyFilters() async {
         lastDocument = nil
+        hasMoreShifts = true
         await loadShifts()
     }
     
     func refreshData() {
         Task {
-            await searchShifts(loadMore: false)
+            await loadShifts()
         }
     }
     
     func clearFilters() async {
         selectedLand = nil
         selectedLocation = nil
-//        selectedStatus = "All"
+        specificDate = nil
+        minDurationTime = 0
+        maxDurationTime = 14
         searchText = ""
-        sortByDateDescending = true
+        sortByDateDescending = false
+//        filterToSpecificWeek = false
+        selectedWeekDate = Date()
         await applyFilters()
+    }
+    
+    // Method to check if should load more when scrolling
+    func shouldLoadMore(currentShift: Shift) -> Bool {
+        guard let lastShift = shifts.last else { return false }
+        return lastShift.id == currentShift.id && hasMoreShifts && !isLoadingMore
+    }
+    
+    // Helper to check if a shift has valid trade options
+    func hasValidTradeOptions(for shift: Shift, userId: String) -> Bool {
+        return availableTradeOptions.contains { option in
+            option.availableShift.id == shift.id && !option.userShifts.isEmpty
+        }
+    }
+    
+    // Get user shifts that can be traded for a specific shift
+    func getUserShiftsForTrade(with shift: Shift) -> [Shift] {
+        return availableTradeOptions.first { $0.availableShift.id == shift.id }?.userShifts ?? []
     }
 }
 
-
-
-//struct SearchView: View {
-//    @EnvironmentObject var profileModel: ProfileModel
-//    @StateObject var searchViewModel = SearchViewModel()
-//    @State private var showFilters = false
-//    @State private var showShiftTradeView = false
-//    
-//    @State private var selectedShift: Shift? = nil
-//    
-//    var filteredShifts: [Shift] {
-//        if searchViewModel.searchText.isEmpty {
-//            return searchViewModel.shifts
-//        } else {
-//            return searchViewModel.shifts.filter { shift in
-//                shift.land.localizedCaseInsensitiveContains(searchViewModel.searchText) ||
-//                shift.location.localizedCaseInsensitiveContains(searchViewModel.searchText) ||
-//                shift.userName.localizedCaseInsensitiveContains(searchViewModel.searchText)
-//            }
-//        }
-//    }
-//    
-//    var body: some View {
-//        VStack(spacing: 0) {
-//            HStack {
-//                Spacer()
-//                
-//                if hasActiveFilters {
-//                    Button("Clear All") {
-//                        Task {
-//                            await searchViewModel.clearFilters()
-//                        }
-//                    }
-//                    .foregroundColor(.red)
-//                    .font(.caption)
-//                }
-//            }
-//            .padding(.horizontal)
-//            .padding(.vertical, 8)
-//            
-//            // Active Filter Tags
-//            if hasActiveFilters {
-//                ScrollView(.horizontal, showsIndicators: false) {
-//                    HStack {
-//                        ForEach(activeFilterTags, id: \.self) { tag in
-//                            FilterTagView(text: tag)
-//                        }
-//                    }
-//                    .padding(.horizontal)
-//                }
-//                .padding(.bottom, 8)
-//            }
-//            
-//            // Content
-//            if searchViewModel.isLoading && searchViewModel.shifts.isEmpty {
-//                Spacer()
-//                ProgressView("Loading shifts...")
-//                Spacer()
-//            } else if let errorMessage = searchViewModel.errorMessage {
-//                Spacer()
-//                Text(errorMessage)
-//                    .foregroundColor(.red)
-//                    .multilineTextAlignment(.center)
-//                    .padding()
-//                Spacer()
-//            } else if filteredShifts.isEmpty {
-//                Spacer()
-//                VStack {
-//                    Image(systemName: "magnifyingglass")
-//                        .font(.system(size: 50))
-//                        .foregroundColor(.gray)
-//                    Text("No shifts found")
-//                        .font(.title2)
-//                        .foregroundColor(.gray)
-//                    Text("Try adjusting your filters")
-//                        .font(.caption)
-//                        .foregroundColor(.gray)
-//                }
-//                Spacer()
-//            } else {
-//                // Shifts List
-//                List {
-//                    ForEach(filteredShifts.filter({ $0.userId != profileModel.user?.uid }), id: \.id) { shift in
-//                        ShiftRowView(shift: shift, showHubIdButton: false, isEditMode: .constant(false))
-//                            .swipeActions(edge: .trailing) {
-//                                Button {
-//                                    selectedShift = shift
-//                                } label: {
-//                                    Label("Request Trade", systemImage: "arrow.up.arrow.down")
-//                                }
-//                                .tint(.blue)
-//                            }
-//                        
-//                        if shift == searchViewModel.shifts.last {
-//                            ProgressView()
-//                                .onAppear {
-//                                    searchViewModel.loadMoreShifts()
-//                                }
-//                        }
-//                    }
-//                }
-//                .clipShape(RoundedRectangle(cornerRadius: 10))
-//                .padding()
-//                .listStyle(.plain)
-//            }
-//        }
-//        .refreshable {
-//            if searchViewModel.lastDocument != nil {
-//                searchViewModel.loadMoreShifts()
-//            }
-//        }
-//        .searchable(text: $searchViewModel.searchText, prompt: "Search")
-//        .backgroundColour()
-//        .navigationTitle("Search Shifts")
-//        .toolbar(content: {
-//            ToolbarItem(placement: .topBarTrailing) {
-//                Button {
-//                    showFilters.toggle()
-//                } label: {
-//                    Image(systemName: "line.3.horizontal.decrease.circle")
-//                        .foregroundColor(.white)
-//                }
-//            }
-//        })
-//        .sheet(isPresented: $showFilters) {
-//            NavigationStack {
-//                FilterView(viewModel: searchViewModel)
-//            }
-//        }
-//        .sheet(item: $selectedShift) { shift in
-//            NavigationStack {
-//                ShiftTradeView(searchViewModel: searchViewModel, tradedShift: shift)
-//                    .environmentObject(profileModel)
-//            }
-//        }
-//
-//    }
-//    
-//    private var hasActiveFilters: Bool {
-//        searchViewModel.selectedLand != nil ||
-//        (searchViewModel.selectedLocation != nil && searchViewModel.selectedLocation != "All")
-////        searchViewModel.selectedStatus != "All"
-//    }
-//    
-//    private var activeFilterTags: [String] {
-//        var tags: [String] = []
-//        
-//        if let selectedLand = searchViewModel.selectedLand {
-//            tags.append("Land: \(selectedLand.id.replacingOccurrences(of: "_", with: " "))")
-//        }
-//        
-//        if let selectedLocation = searchViewModel.selectedLocation, selectedLocation != "All" {
-//            tags.append("Location: \(selectedLocation)")
-//        }
-//        
-////        if searchViewModel.selectedStatus != "All" {
-////            tags.append("Status: \(searchViewModel.selectedStatus)")
-////        }
-//        
-//        return tags
-//    }
-//}
 
 
 struct SearchView: View {
@@ -265,10 +227,12 @@ struct SearchView: View {
     @State private var selectedShift: Shift? = nil
     
     var filteredShifts: [Shift] {
+        let baseShifts = searchViewModel.shifts.filter { $0.userId != profileModel.user?.uid }
+        
         if searchViewModel.searchText.isEmpty {
-            return searchViewModel.shifts
+            return baseShifts
         } else {
-            return searchViewModel.shifts.filter { shift in
+            return baseShifts.filter { shift in
                 shift.land.localizedCaseInsensitiveContains(searchViewModel.searchText) ||
                 shift.location.localizedCaseInsensitiveContains(searchViewModel.searchText) ||
                 shift.userName.localizedCaseInsensitiveContains(searchViewModel.searchText)
@@ -334,11 +298,11 @@ struct SearchView: View {
             } else {
                 // Shifts list
                 List {
-                    ForEach(filteredShifts.filter { $0.userId != profileModel.user?.uid }, id: \.id) { shift in
-                        ShiftRowView(
+                    ForEach(filteredShifts, id: \.id) { shift in
+                        ShiftRowWithTradeInfo(
                             shift: shift,
-                            showHubIdButton: false,
-                            isEditMode: .constant(false)
+                            searchViewModel: searchViewModel,
+                            currentUserId: profileModel.user?.uid ?? ""
                         )
                         .listRowBackground(Color.white.opacity(0.1))
                         .swipeActions(edge: .trailing) {
@@ -349,25 +313,49 @@ struct SearchView: View {
                             }
                             .tint(.blue)
                         }
-                        
-                        // Pagination loader
-                        if shift == searchViewModel.shifts.last {
-                            ProgressView()
-                                .listRowBackground(Color.white.opacity(0.1))
-                                .onAppear { searchViewModel.loadMoreShifts() }
+                        .onAppear {
+                            // Trigger pagination when scrolling reaches the last item
+                            if searchViewModel.shouldLoadMore(currentShift: shift) {
+                                searchViewModel.loadMoreShifts()
+                            }
                         }
                     }
+                    
+                    // Loading indicator for pagination
+                    if searchViewModel.isLoadingMore {
+                        HStack {
+                            Spacer()
+                            ProgressView()
+                                .scaleEffect(0.8)
+                            Text("Loading more shifts...")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                        }
+                        .listRowBackground(Color.white.opacity(0.1))
+                        .padding(.vertical, 8)
+                    }
+                    
+                    // End of results indicator
+                    if !searchViewModel.hasMoreShifts && searchViewModel.shifts.count > 0 {
+                        HStack {
+                            Spacer()
+                            Text("No more shifts to load")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                        }
+                        .listRowBackground(Color.white.opacity(0.1))
+                        .padding(.vertical, 8)
+                    }
                 }
-                .listStyle(.insetGrouped)               // Rounded grouped style
-                .scrollContentBackground(.hidden)       // Show your blue background
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
                 .background(Color.clear)
-//                .padding(.horizontal)
             }
         }
         .refreshable {
-            if searchViewModel.lastDocument != nil {
-                searchViewModel.loadMoreShifts()
-            }
+            searchViewModel.refreshData()
         }
         .searchable(text: $searchViewModel.searchText, prompt: "Search")
         .backgroundColour()
@@ -380,6 +368,12 @@ struct SearchView: View {
                     Image(systemName: "line.3.horizontal.decrease.circle")
                         .foregroundColor(.white)
                 }
+            }
+        }
+        .onAppear {
+            let userId = profileModel.user?.uid ?? ""
+            Task {
+                await searchViewModel.loadTradeOptions(for: userId)
             }
         }
         .sheet(isPresented: $showFilters) {
@@ -399,7 +393,9 @@ struct SearchView: View {
     
     private var hasActiveFilters: Bool {
         searchViewModel.selectedLand != nil ||
-        (searchViewModel.selectedLocation != nil && searchViewModel.selectedLocation != "All")
+        (searchViewModel.selectedLocation != nil && searchViewModel.selectedLocation != "All") ||
+//        searchViewModel.filterToSpecificWeek ||
+        searchViewModel.specificDate != nil
     }
     
     private var activeFilterTags: [String] {
@@ -410,11 +406,56 @@ struct SearchView: View {
         if let selectedLocation = searchViewModel.selectedLocation, selectedLocation != "All" {
             tags.append("Location: \(selectedLocation)")
         }
+        if let specificDate = searchViewModel.specificDate {
+            let formatter = DateFormatter()
+            formatter.dateStyle = .medium
+            tags.append("Date: \(formatter.string(from: specificDate))")
+        }
+//        if searchViewModel.filterToSpecificWeek {
+//            tags.append("Week: \(searchViewModel.selectedWeekDate.weekRangeString)")
+//        }
+        
         return tags
     }
 }
+// MARK: - Enhanced Shift Row with Trade Information
 
+struct ShiftRowWithTradeInfo: View {
+    let shift: Shift
+    let searchViewModel: SearchViewModel
+    let currentUserId: String
+    
+    private var canTrade: Bool {
+        searchViewModel.hasValidTradeOptions(for: shift, userId: currentUserId)
+    }
+    
+    private var userShiftsForTrade: [Shift] {
+        searchViewModel.getUserShiftsForTrade(with: shift)
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ShiftRowView(shift: shift, showHubIdButton: false, isEditMode: .constant(false))
+            
+            // Week and trade info
+            HStack {
+                // Week information
+                HStack {
+                    Image(systemName: "calendar")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text(shift.date.weekRangeString)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+            }
+        }
+    }
+}
 
+// MARK: - Enhanced Filter View
 
 struct FilterView: View {
     @ObservedObject var viewModel: SearchViewModel
@@ -436,7 +477,6 @@ struct FilterView: View {
                     viewModel.selectedLocation = "All"
                 }
                 
-                // Only show location picker if a land is selected
                 if viewModel.selectedLand != nil && !viewModel.availableLocations.isEmpty {
                     Picker("Location", selection: $viewModel.selectedLocation) {
                         ForEach(viewModel.availableLocations, id: \.self) { location in
@@ -449,13 +489,44 @@ struct FilterView: View {
                 }
             }
             
-//            Section(header: Text("Status Filter")) {
-//                Picker("Status", selection: $viewModel.selectedStatus) {
-//                    ForEach(viewModel.availableStatuses, id: \.self) { status in
-//                        Text(status.capitalized).tag(status)
-//                    }
-//                }
-//            }
+            Section(header: Text("Date Filters")) {
+                DatePicker(
+                    "Select a specific date",
+                    selection: Binding(
+                        get: { viewModel.specificDate ?? Date() },
+                        set: { viewModel.specificDate = $0 }
+                    ),
+                    displayedComponents: .date
+                )
+            }
+            
+            Section(header: Text("Duration")) {
+                HStack {
+                    VStack {
+                        Text("Min Length")
+                        
+                        Picker("Min Length", selection: $viewModel.minDurationTime) {
+                            ForEach(0..<14, id: \.self) { length in
+                                Text("\(length)").tag(length)
+                            }
+                        }
+                        .scrollContentBackground(.hidden)
+                        .pickerStyle(WheelPickerStyle())
+                    }
+                    
+                    VStack {
+                        Text("Max Length")
+                        
+                        Picker("Max Length", selection: $viewModel.maxDurationTime) {
+                            ForEach(0..<14, id: \.self) { length in
+                                Text("\(length)").tag(length)
+                            }
+                        }
+                        .scrollContentBackground(.hidden)
+                        .pickerStyle(WheelPickerStyle())
+                    }
+                }
+            }
             
             Section(header: Text("Sort Options")) {
                 Toggle("Sort by Date (Newest First)", isOn: $viewModel.sortByDateDescending)
@@ -483,4 +554,3 @@ struct FilterView: View {
         )
     }
 }
-

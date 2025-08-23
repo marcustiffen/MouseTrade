@@ -62,5 +62,13 @@ class UserManager: ObservableObject {
     func updateName(uid: String, name: String) async throws {
         try await userDocument(uid: uid).setData(["name": name], merge: true)
     }
+    
+    func updateFCMTokenForUser(uid: String, token: String) async {
+        do {
+            try await userDocument(uid: uid).setData(["fcmToken": token], merge: true)
+        } catch {
+            print("Error fetching or updating FCM token: \(error)")
+        }
+    }
 
 }

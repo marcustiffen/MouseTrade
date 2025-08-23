@@ -53,6 +53,10 @@ struct MyShiftsView: View {
     @State private var isEditMode: Bool = false
     @State private var selectedShift: Shift? = nil
     
+    @State private var showMyTradedShifts = true
+    @State private var showMySwappedShifts = true
+    @State private var showMyShifts = true
+    
     var body: some View {
         Group {
             if viewModel.isLoading && viewModel.shifts.isEmpty {
@@ -74,43 +78,62 @@ struct MyShiftsView: View {
                 .padding()
             } else {
                 List {
-                    Section("My Traded Shifts") {
-                        ForEach(viewModel.shifts.filter({
-                            $0.acceptedBy?.userId == profileModel.user?.uid &&
-                            $0.userId != profileModel.user?.uid
-                        }), id: \.id) { shift in
-                            ShiftRowView(shift: shift, showHubIdButton: showHubIdButton(shift), isEditMode: .constant(false))
+                    Section(
+                        header: SectionHeaderView(
+                            title: "My Traded Shifts",
+                            toggleState: $showMyTradedShifts
+                        )
+                    ) {
+                        if showMyTradedShifts {
+                            ForEach(viewModel.shifts.filter({
+                                $0.acceptedBy?.userId == profileModel.user?.uid &&
+                                $0.userId != profileModel.user?.uid
+                            }), id: \.id) { shift in
+                                ShiftRowView(shift: shift, showHubIdButton: showHubIdButton(shift), isEditMode: .constant(false))
+                            }
                         }
                     }
                     
-                    Section("My Swapped Shifts") {
-                        ForEach(viewModel.shifts.filter({
-                            $0.acceptedBy?.userId != profileModel.user?.uid &&
-                            $0.userId == profileModel.user?.uid &&
-                            $0.acceptedBy != nil
-                        }), id: \.id) { shift in
-                            ShiftRowView(shift: shift, showHubIdButton: /*false*/showHubIdButton(shift), isEditMode: .constant(false))
-                                .onTapGesture {
-                                    if isEditMode == true {
-                                        selectedShift = shift
+                    Section(
+                        header: SectionHeaderView(
+                            title: "My Swapped Shifts",
+                            toggleState: $showMySwappedShifts
+                        )
+                    ) {
+                        if showMySwappedShifts {
+                            ForEach(viewModel.shifts.filter({
+                                $0.acceptedBy?.userId != profileModel.user?.uid &&
+                                $0.userId == profileModel.user?.uid &&
+                                $0.acceptedBy != nil
+                            }), id: \.id) { shift in
+                                ShiftRowView(shift: shift, showHubIdButton: showHubIdButton(shift), isEditMode: .constant(false))
+                                    .onTapGesture {
+                                        if isEditMode == true {
+                                            selectedShift = shift
+                                        }
                                     }
-                                }
+                            }
                         }
                     }
                     
-                    Section("My Shifts") {
-                        ForEach(viewModel.shifts.filter({
-//                            $0.acceptedBy?.userId != profileModel.user?.uid &&
-//                            $0.userId == profileModel.user?.uid
-                            $0.acceptedBy == nil &&
-                            $0.userId == profileModel.user?.uid
-                        }), id: \.id) { shift in
-                            ShiftRowView(shift: shift, showHubIdButton: /*false*/showHubIdButton(shift), isEditMode: $isEditMode)
-                                .onTapGesture {
-                                    if isEditMode == true {
-                                        selectedShift = shift
+                    Section(
+                        header: SectionHeaderView(
+                            title: "My Shifts",
+                            toggleState: $showMyShifts
+                        )
+                    ) {
+                        if showMyShifts {
+                            ForEach(viewModel.shifts.filter({
+                                $0.acceptedBy == nil &&
+                                $0.userId == profileModel.user?.uid
+                            }), id: \.id) { shift in
+                                ShiftRowView(shift: shift, showHubIdButton: showHubIdButton(shift), isEditMode: $isEditMode)
+                                    .onTapGesture {
+                                        if isEditMode == true {
+                                            selectedShift = shift
+                                        }
                                     }
-                                }
+                            }
                         }
                     }
                 }
@@ -155,6 +178,29 @@ struct MyShiftsView: View {
     
     func showHubIdButton(_ shift: Shift) -> Bool {
         return shift.userWhoAcceptedTrade == profileModel.user?.uid
+    }
+}
+
+struct SectionHeaderView: View {
+    let title: String
+    @Binding var toggleState: Bool
+    
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            
+            Button(action: {
+                withAnimation {
+                    toggleState.toggle()
+                }
+            }) {
+                Text(toggleState ? "Hide" : "Show")
+                    .font(.caption)
+                    .foregroundColor(.accentColor)
+            }
+        }
     }
 }
 
@@ -399,3 +445,29 @@ struct EditTradeView: View {
         isUpdating = false
     }
 }
+
+
+
+
+//struct SectionHeaderView: View {
+//    let title: String
+//    @Binding var toggleState: Bool
+//    
+//    var body: some View {
+//        HStack {
+//            Text(title)
+//                .font(.headline)
+//                .frame(maxWidth: .infinity, alignment: .leading)
+//            
+//            Button(action: {
+//                withAnimation {
+//                    toggleState.toggle()
+//                }
+//            }) {
+//                Text(toggleState ? "Hide" : "Show")
+//                    .font(.caption)
+//                    .foregroundColor(.accentColor)
+//            }
+//        }
+//    }
+//}

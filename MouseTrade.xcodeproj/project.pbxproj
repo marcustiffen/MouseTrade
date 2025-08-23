@@ -14,6 +14,7 @@
 		EA559AD72E32FB9A00D9FA8A /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = EA559AD62E32FB9A00D9FA8A /* FirebaseFirestore */; };
 		EA559AD92E32FB9A00D9FA8A /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = EA559AD82E32FB9A00D9FA8A /* FirebaseFunctions */; };
 		EA559ADB2E32FB9A00D9FA8A /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = EA559ADA2E32FB9A00D9FA8A /* FirebaseStorage */; };
+		EA66DA232E5865D200BFEA62 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = EA66DA222E5865D200BFEA62 /* FirebaseMessaging */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -33,6 +34,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EA66DA232E5865D200BFEA62 /* FirebaseMessaging in Frameworks */,
 				EA559ACF2E32FB9A00D9FA8A /* FirebaseAnalytics in Frameworks */,
 				EA559AD32E32FB9A00D9FA8A /* FirebaseCore in Frameworks */,
 				EA559AD52E32FB9A00D9FA8A /* FirebaseDatabase in Frameworks */,
@@ -97,6 +99,7 @@
 				EA559AD62E32FB9A00D9FA8A /* FirebaseFirestore */,
 				EA559AD82E32FB9A00D9FA8A /* FirebaseFunctions */,
 				EA559ADA2E32FB9A00D9FA8A /* FirebaseStorage */,
+				EA66DA222E5865D200BFEA62 /* FirebaseMessaging */,
 			);
 			productName = MouseTrade;
 			productReference = EA559AB92E32FA4300D9FA8A /* MouseTrade.app */;
@@ -284,8 +287,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = MouseTrade/MouseTrade.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"MouseTrade/Preview Content\"";
 				DEVELOPMENT_TEAM = CBUDPHB6K8;
 				ENABLE_PREVIEWS = YES;
@@ -317,8 +321,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = MouseTrade/MouseTrade.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"MouseTrade/Preview Content\"";
 				DEVELOPMENT_TEAM = CBUDPHB6K8;
 				ENABLE_PREVIEWS = YES;
@@ -414,6 +419,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = EA559ACC2E32FB6200D9FA8A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseStorage;
+		};
+		EA66DA222E5865D200BFEA62 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EA559ACC2E32FB6200D9FA8A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

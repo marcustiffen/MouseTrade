@@ -4,6 +4,9 @@ import Foundation
 struct DBUser: Codable, Equatable {
     
     let uid: String
+    
+    var fcmToken: String?
+    
     var name: String?
     var email: String?
     var selectedLand: Land?
@@ -15,6 +18,7 @@ struct DBUser: Codable, Equatable {
         selectedLand: Land? = nil,
         hubId: String? = nil
     ) {
+        self.fcmToken = nil
         self.uid = auth.uid
         self.name = auth.name
         self.email = auth.email
@@ -24,11 +28,13 @@ struct DBUser: Codable, Equatable {
     
     init(
         uid: String,
+        fcmToken: String? = nil,
         name: String? = nil,
         email: String? = nil,
         selectedLand: Land? = nil,
         hubId: String? = nil
     ) {
+        self.fcmToken = fcmToken
         self.uid = uid
         self.name = name
         self.email = email
@@ -37,12 +43,13 @@ struct DBUser: Codable, Equatable {
     }
     
     enum CodingKeys: String, CodingKey {
-        case uid, name, email, selectedLand, hubId
+        case uid, fcmToken, name, email, selectedLand, hubId
     }
     
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.uid = try container.decode(String.self, forKey: .uid)
+        self.fcmToken = try container.decodeIfPresent(String.self, forKey: .fcmToken)
         self.name = try container.decodeIfPresent(String.self, forKey: .name)
         self.email = try container.decodeIfPresent(String.self, forKey: .email)
         self.selectedLand = try container.decodeIfPresent(Land.self, forKey: .selectedLand)
@@ -52,6 +59,7 @@ struct DBUser: Codable, Equatable {
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(self.uid, forKey: .uid)
+        try container.encodeIfPresent(self.fcmToken, forKey: .fcmToken)
         try container.encodeIfPresent(self.name, forKey: .name)
         try container.encodeIfPresent(self.email, forKey: .email)
         try container.encodeIfPresent(self.selectedLand, forKey: .selectedLand)

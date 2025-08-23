@@ -1,35 +1,49 @@
 import SwiftUI
 
+
 @MainActor
 class ShiftTradeViewModel: ObservableObject {
     
     @Published var selectedOfferShift: Shift?
     @Published var userShifts: [Shift] = []
+    @Published var availableUserShifts: [Shift] = [] // Filtered shifts for the specific target
     @Published var isLoading = false
     @Published var showingAlert = false
     @Published var alertMessage = ""
     @Published var alertTitle = ""
+    @Published var weekValidationMessage = ""
     
     private let shiftTradeManager = ShiftTradeManager.shared
     private let shiftManager = ShiftManager.shared
+//    private let notificationManager = NotificationManager.shared
     
     var isTradeRequestValid: Bool {
-        selectedOfferShift != nil && !isLoading
+        selectedOfferShift != nil && !isLoading && weekValidationMessage.isEmpty
     }
     
     var hasAvailableShifts: Bool {
-        !userShifts.isEmpty
+        !availableUserShifts.isEmpty
     }
     
-    func toggleShiftSelection(_ shift: Shift) {
+    func toggleShiftSelection(_ shift: Shift, targetShift: Shift) {
         if selectedOfferShift?.id == shift.id {
             selectedOfferShift = nil
+            weekValidationMessage = ""
         } else {
             selectedOfferShift = shift
+            validateWeekCompatibility(selectedShift: shift, targetShift: targetShift)
         }
     }
     
-    func loadUserShifts(for userId: String) async {
+    private func validateWeekCompatibility(selectedShift: Shift, targetShift: Shift) {
+        if !ShiftTradeManager.areShiftsInSameWeek(selectedShift, targetShift) {
+            weekValidationMessage = "⚠️ These shifts are not in the same week (Sunday-Saturday)"
+        } else {
+            weekValidationMessage = ""
+        }
+    }
+    
+    func loadUserShifts(for userId: String, targetShift: Shift) async {
         isLoading = true
         
         do {
@@ -38,20 +52,25 @@ class ShiftTradeViewModel: ObservableObject {
                 forLand: nil,
                 location: nil,
                 status: "available",
+                specificDate: nil,
+                minDurationTime: nil,
+                maxDurationTime: nil,
                 count: 50,
                 lastDocument: nil
             )
             
             // Filter to show only current user's shifts
-            let userOwnedShifts = result.shifts.filter { $0.userId == userId }
+            let userOwnedShifts = result.items.filter { $0.userId == userId }
             
-            // Filter out shifts that are already involved in pending/accepted trades
-            let availableShifts = try await shiftTradeManager.getAvailableShiftsForTrading(
+            // Get shifts available for trading with this specific target shift
+            let availableShifts = try await shiftTradeManager.getAvailableShiftsForTradingWith(
+                targetShift: targetShift,
                 userShifts: userOwnedShifts,
                 userId: userId
             )
             
-            userShifts = availableShifts
+            userShifts = userOwnedShifts
+            availableUserShifts = availableShifts
             isLoading = false
             
         } catch {
@@ -70,28 +89,42 @@ class ShiftTradeViewModel: ObservableObject {
             return
         }
         
+        // Final validation check
+        if !ShiftTradeManager.areShiftsInSameWeek(selectedShift, tradedShift) {
+            showError("Trades must be within the same week (Sunday–Saturday).")
+            return
+        }
+        
         isLoading = true
         
         let tradeRequest = ShiftTrade(
+            id: UUID().uuidString,
             shiftOffered: selectedShift.id,
             shiftRequested: tradedShift.id,
             fromUserId: fromUserId,
             toUserId: tradedShift.userId,
             status: "pending",
-//            userWhoAcceptedTrade: nil,
             createdAt: Date()
         )
         
         do {
-            try await shiftTradeManager.createNewShiftTrade(shiftTrade: tradeRequest)
+            try await shiftTradeManager.createNewShiftTrade(
+                shiftTrade: tradeRequest,
+                offeredShift: selectedShift,
+                requestedShift: tradedShift
+            )
             
             isLoading = false
             showSuccess("Trade request sent successfully!")
             onSuccess()
             
-        } catch ShiftTradeError.duplicateTradeRequest {
+        } catch ShiftTradeValidationError.duplicatePairRequest {
             isLoading = false
-            showError("There is an active trade request for this shift.")
+            showError("There is already a pending trade request for this specific shift pairing.")
+            
+        } catch ShiftTradeValidationError.shiftsNotInSameWeek {
+            isLoading = false
+            showError("Trades must be within the same week (Sunday–Saturday).")
             
         } catch {
             isLoading = false
@@ -114,28 +147,22 @@ class ShiftTradeViewModel: ObservableObject {
     func resetState() {
         selectedOfferShift = nil
         userShifts = []
+        availableUserShifts = []
         isLoading = false
         showingAlert = false
         alertMessage = ""
         alertTitle = ""
+        weekValidationMessage = ""
     }
     
-    // Helper method to create shift trade (original method you had)
-//    func createShiftTrade(shiftOffered: String, shiftRequested: String, fromUserId: String, toUserId: String, status: String) async throws {
-//        let newShiftTrade = ShiftTrade(
-//            shiftOffered: shiftOffered,
-//            shiftRequested: shiftRequested,
-//            fromUserId: fromUserId,
-//            toUserId: toUserId,
-//            status: status,
-//            createdAt: Date()
-//        )
-//        try await ShiftTradeManager.shared.createNewShiftTrade(shiftTrade: newShiftTrade)
-//    }
+    // Helper function to format week information for display
+    func getWeekDisplayText(for shift: Shift) -> String {
+        let boundaries = ShiftTradeManager.getWeekBoundaries(for: shift.date)
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM d"
+        return "Week of \(formatter.string(from: boundaries.start))"
+    }
 }
-
-
-
 
 struct ShiftTradeView: View {
     @ObservedObject var searchViewModel: SearchViewModel
@@ -155,8 +182,15 @@ struct ShiftTradeView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     // Shift being requested
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Shift you want:")
-                            .font(.headline)
+                        HStack {
+                            Text("Shift you want:")
+                                .font(.headline)
+                            Spacer()
+                            Text(tradeViewModel.getWeekDisplayText(for: tradedShift))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        
                         ShiftRowView(shift: tradedShift, showHubIdButton: false, isEditMode: .constant(false))
                             .background(Color.blue.opacity(0.1))
                             .cornerRadius(8)
@@ -165,33 +199,72 @@ struct ShiftTradeView: View {
                     Divider()
                     
                     // User's shifts to offer
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Your shifts to offer:")
-                            .font(.headline)
+                    VStack(spacing: 8) {
+                        HStack {
+                            Text("Your shifts to offer:")
+                                .font(.headline)
+                            Spacer()
+                            Text("(Must be same week)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
                         
                         if !tradeViewModel.hasAvailableShifts {
-                            VStack(spacing: 8) {
-                                Text("No shifts available for trading")
+                            VStack(spacing: 12) {
+                                Image(systemName: "calendar.badge.exclamationmark")
+                                    .font(.system(size: 40))
                                     .foregroundColor(.gray)
-                                    .font(.subheadline)
-                                Text("You may not have any shifts, or all your shifts are already involved in pending trade requests.")
-                                    .foregroundColor(.gray)
+                                
+                                VStack(spacing: 8) {
+                                    Text("No compatible shifts found")
+                                        .font(.subheadline)
+                                        .fontWeight(.medium)
+                                    
+                                    Group {
+                                        Text("Your shifts must be:")
+                                        Text("• In the same week (Sunday-Saturday)")
+                                        Text("• Not already in a trade request with this shift")
+                                        Text("• Available for trading")
+                                    }
                                     .font(.caption)
-                                    .multilineTextAlignment(.center)
+                                    .foregroundColor(.gray)
+                                }
+                                .multilineTextAlignment(.leading)
                             }
                             .padding()
                         } else {
                             List {
-                                ForEach(tradeViewModel.userShifts, id: \.id) { shift in
+                                ForEach(tradeViewModel.availableUserShifts, id: \.id) { shift in
                                     Button(action: {
-                                        tradeViewModel.toggleShiftSelection(shift)
+                                        tradeViewModel.toggleShiftSelection(shift, targetShift: tradedShift)
                                     }) {
-                                        HStack {
-                                            ShiftRowView(shift: shift, showHubIdButton: false, isEditMode: .constant(false))
-                                            Spacer()
-                                            if tradeViewModel.selectedOfferShift?.id == shift.id {
-                                                Image(systemName: "checkmark.circle.fill")
-                                                    .foregroundColor(.blue)
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            HStack {
+                                                ShiftRowView(shift: shift, showHubIdButton: false, isEditMode: .constant(false))
+                                                Spacer()
+                                                if tradeViewModel.selectedOfferShift?.id == shift.id {
+                                                    Image(systemName: "checkmark.circle.fill")
+                                                        .foregroundColor(.blue)
+                                                }
+                                            }
+                                            
+                                            // Week display
+                                            HStack {
+                                                Text(tradeViewModel.getWeekDisplayText(for: shift))
+                                                    .font(.caption)
+                                                    .foregroundColor(.secondary)
+                                                Spacer()
+                                                
+                                                // Week compatibility indicator
+                                                if ShiftTradeManager.areShiftsInSameWeek(shift, tradedShift) {
+                                                    Image(systemName: "checkmark.circle.fill")
+                                                        .foregroundColor(.green)
+                                                        .font(.caption)
+                                                } else {
+                                                    Image(systemName: "xmark.circle.fill")
+                                                        .foregroundColor(.red)
+                                                        .font(.caption)
+                                                }
                                             }
                                         }
                                         .padding(.horizontal, -20)
@@ -201,6 +274,22 @@ struct ShiftTradeView: View {
                             }
                             .listStyle(PlainListStyle())
                         }
+                    }
+                    
+                    // Week validation warning
+                    if !tradeViewModel.weekValidationMessage.isEmpty {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text(tradeViewModel.weekValidationMessage)
+                                .font(.caption)
+                                .foregroundColor(.orange)
+                            Spacer()
+                        }
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .background(Color.orange.opacity(0.1))
+                        .cornerRadius(8)
                     }
                     
                     Spacer()
@@ -231,6 +320,11 @@ struct ShiftTradeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             loadUserShifts()
+            
+            // Load pending pairs when view appears
+            Task {
+                try? await ShiftTradeManager.shared.loadPendingPairs()
+            }
         }
         .onDisappear {
             tradeViewModel.resetState()
@@ -252,7 +346,7 @@ struct ShiftTradeView: View {
         let userId = profileModel.user?.uid ?? ""
         
         Task {
-            await tradeViewModel.loadUserShifts(for: userId)
+            await tradeViewModel.loadUserShifts(for: userId, targetShift: tradedShift)
         }
     }
     
@@ -269,4 +363,20 @@ struct ShiftTradeView: View {
             )
         }
     }
+    
+    
+//    func sendNotification(messageReceiver: DBUser, messageSender: DBUser, text: String) {
+//        NotificationManager.shared.sendSingularPushNotification(token: messageReceiver.fcmToken!, message: text, title: messageSender.name!) { result in
+//            switch result {
+//            case .success(let success):
+//                if success {
+//                    print("Notification sent successfully")
+//                } else {
+//                    print("Failed to send notification")
+//                }
+//            case .failure(let error):
+//                print("Failed to send notification: \(error.localizedDescription)")
+//            }
+//        }
+//    }
 }

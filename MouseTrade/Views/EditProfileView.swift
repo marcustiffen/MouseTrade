@@ -104,36 +104,6 @@ struct EditProfileView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-//                Button {
-//                    if !isEditMode {
-//                        isEditMode = true
-//                    } else if selectedLand != profileModel.user?.selectedLand {
-//                        //commit changes
-//                        Task {
-//                            guard let selectedLand = selectedLand else { return }
-//                            try await viewModel.updateSelectedLand(selectedLand, uid: profileModel.user?.uid ?? "")
-//                            profileModel.user?.selectedLand = selectedLand
-//                        }
-//                        isEditMode = false
-//                    } else if editingName != profileModel.user?.name {
-//                        Task {
-//                            try await viewModel.updateName(editingName, uid: profileModel.user?.uid ?? "")
-//                            profileModel.user?.name = editingName
-//                        }
-//                        isEditMode = false
-//                    } else if editingHubId != profileModel.user?.hubId {
-//                        Task {
-//                            try await viewModel.updateHubId(editingHubId, uid: profileModel.user?.uid ?? "")
-//                            profileModel.user?.hubId = editingHubId
-//                        }
-//                        isEditMode = false
-//                    } else {
-//                        isEditMode = false
-//                    }
-//                } label: {
-//                    Text(isEditMode == true ? "Done" : "Edit")
-//                }
-                
                 Button {
                     if !isEditMode {
                         isEditMode = true
@@ -172,10 +142,6 @@ struct EditProfileView: View {
                 }
 
             }
-        }
-        .onAppear {
-            selectedLand = profileModel.user?.selectedLand
-            print("\(String(describing: selectedLand))")
         }
     }
 }

@@ -254,11 +254,11 @@ struct ShiftRowView: View {
             
             // Posted By Row
             HStack {
-                Image(systemName: "person.circle")
-                    .foregroundColor(.purple)
-                
-                Text("Posted by: \(shift.userName)")
-                    .foregroundColor(.secondary)
+//                Image(systemName: "person.circle")
+//                    .foregroundColor(.purple)
+//                
+//                Text("Posted by: \(shift.userName)")
+//                    .foregroundColor(.secondary)
                 
                 Spacer()
                 

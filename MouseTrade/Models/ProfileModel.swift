@@ -15,10 +15,20 @@ class ProfileModel: ObservableObject {
             
             self.user = currentUser
             
+            if user?.fcmToken != UserDefaults.standard.string(forKey: "FCMToken") {
+                await setUserDeviceToken(uid: authedUser.uid)
+            }
+            
             return currentUser
         } catch {
             print("Error loading user: \(error)")
             return nil
+        }
+    }
+    
+    func setUserDeviceToken(uid: String) async {
+        if let token = UserDefaults.standard.string(forKey: "FCMToken") {
+            await UserManager.shared.updateFCMTokenForUser(uid: uid, token: token)
         }
     }
     
