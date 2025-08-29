@@ -818,7 +818,7 @@ class ShiftTradeManager: ObservableObject {
     // MARK: - Legacy Methods (kept for compatibility but should be avoided)
     
     /// This method should be deprecated - it blocks entire shifts rather than pairs
-    @available(*, deprecated, message: "Use getAvailableShiftsForTradingWith instead for pair-specific filtering")
+//    @available(*, deprecated, message: "Use getAvailableShiftsForTradingWith instead for pair-specific filtering")
     func getAvailableShiftsForTrading(userShifts: [Shift], userId: String) async throws -> [Shift] {
         let unavailableShiftIds = try await getUnavailableShiftIds(for: userId)
         

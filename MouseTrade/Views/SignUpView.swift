@@ -100,55 +100,57 @@ struct SignUpView: View {
     @State private var isLoading = false
     
     var body: some View {
-        VStack(spacing: 40) {
-            CustomTextField(placeholder: "First name", image: "person.fill", text: $viewModel.firstName)
-            CustomTextField(placeholder: "Last name", image: "person.text.rectangle.fill", text: $viewModel.lastName)
-            CustomTextField(placeholder: "Email", image: "envelope.fill", text: $viewModel.email)
-                .keyboardType(.emailAddress)
-            CustomSecureField(placeholder: "Password", image: "lock.fill", text: $viewModel.password)
-            CustomTextField(placeholder: "HubId", image: "building.2.fill", text: $viewModel.hubId)
-
-            
-            CustomPicker(title: "Select your Land", options: landManager.lands, selection: $viewModel.selectedLand) { land in
-                land.id.replacingOccurrences(of: "_", with: " ")
-            }
-            
-            Button {
-                Task {
-                    // First, validate all fields
-                    guard viewModel.checkSignUp() else {
-                        return // If validation fails, stop here. The alert will be shown automatically.
-                    }
-                    
-                    // If validation passes, proceed to create account
-                    isLoading = true
-                    do {
-                        try await viewModel.createAccount()
-                        let loadedUser = await profileModel.loadCurrentUser()
-                        self.isAuthenticated = loadedUser != nil
-                    } catch {
-                        print(error)
-                        viewModel.showError(title: "Signup Failed", message: error.localizedDescription)
-                    }
-                    isLoading = false
+//        VStack(spacing: 40) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 40) {
+                CustomTextField(placeholder: "First name", image: "person.fill", text: $viewModel.firstName)
+                CustomTextField(placeholder: "Last name", image: "person.text.rectangle.fill", text: $viewModel.lastName)
+                CustomTextField(placeholder: "Email", image: "envelope.fill", text: $viewModel.email)
+                    .keyboardType(.emailAddress)
+                CustomSecureField(placeholder: "Password", image: "lock.fill", text: $viewModel.password)
+                CustomTextField(placeholder: "HubId", image: "building.2.fill", text: $viewModel.hubId)
+                
+                
+                CustomPicker(title: "Select your Land", options: landManager.lands, selection: $viewModel.selectedLand) { land in
+                    land.id.replacingOccurrences(of: "_", with: " ")
                 }
-            } label: {
-                HStack {
-                    if isLoading {
-                        ProgressView()
-                            .foregroundStyle(.white)
+                
+                Button {
+                    Task {
+                        // First, validate all fields
+                        guard viewModel.checkSignUp() else {
+                            return // If validation fails, stop here. The alert will be shown automatically.
+                        }
+                        
+                        // If validation passes, proceed to create account
+                        isLoading = true
+                        do {
+                            try await viewModel.createAccount()
+                            let loadedUser = await profileModel.loadCurrentUser()
+                            self.isAuthenticated = loadedUser != nil
+                        } catch {
+                            print(error)
+                            viewModel.showError(title: "Signup Failed", message: error.localizedDescription)
+                        }
+                        isLoading = false
                     }
-                    Text(isLoading ? "Creating account..." : "Create account")
+                } label: {
+                    HStack {
+                        if isLoading {
+                            ProgressView()
+                                .foregroundStyle(.white)
+                        }
+                        Text(isLoading ? "Creating account..." : "Create account")
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 55)
+                    .background(.mouseTradeDarkBlue)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 55)
-                .background(.mouseTradeDarkBlue)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                
+                
             }
-
-            
-            
         }
         .alert(viewModel.alertTitle, isPresented: $viewModel.showAlert) {
             Button("OK") {

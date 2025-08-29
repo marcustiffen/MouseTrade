@@ -15,7 +15,7 @@ class ShiftTradeViewModel: ObservableObject {
     
     private let shiftTradeManager = ShiftTradeManager.shared
     private let shiftManager = ShiftManager.shared
-//    private let notificationManager = NotificationManager.shared
+    private let notificationManager = NotificationManager.shared
     
     var isTradeRequestValid: Bool {
         selectedOfferShift != nil && !isLoading && weekValidationMessage.isEmpty
@@ -53,11 +53,14 @@ class ShiftTradeViewModel: ObservableObject {
                 location: nil,
                 status: "available",
                 specificDate: nil,
+                startTime: nil,
+                endTime: nil,
                 minDurationTime: nil,
                 maxDurationTime: nil,
                 count: 50,
                 lastDocument: nil
             )
+
             
             // Filter to show only current user's shifts
             let userOwnedShifts = result.items.filter { $0.userId == userId }
@@ -79,11 +82,7 @@ class ShiftTradeViewModel: ObservableObject {
         }
     }
     
-    func sendTradeRequest(
-        tradedShift: Shift,
-        fromUserId: String,
-        onSuccess: @escaping () -> Void
-    ) async {
+    func sendTradeRequest(tradedShift: Shift, fromUserId: String) async {
         guard let selectedShift = selectedOfferShift else {
             showError("Please select a shift to offer")
             return
@@ -116,7 +115,28 @@ class ShiftTradeViewModel: ObservableObject {
             
             isLoading = false
             showSuccess("Trade request sent successfully!")
-            onSuccess()
+
+            
+            if let userReceivingNotification = try await UserManager.shared.getUser(uid: tradedShift.userId),
+               let token = userReceivingNotification.fcmToken {
+                
+//                let location = selectedShift.location
+//                let formatter = DateFormatter()
+//                formatter.dateStyle = .medium
+//                let date = formatter.string(from: selectedShift.date)
+                
+                let location = tradedShift.location
+                let formatter = DateFormatter()
+                formatter.dateStyle = .medium
+                let date = formatter.string(from: tradedShift.date)
+                
+                sendNotification(
+                    to: token,
+                    message: "You have a new trade request for \(location) on \(date)",
+                    title: "MouseTrade"
+                )
+            }
+            
             
         } catch ShiftTradeValidationError.duplicatePairRequest {
             isLoading = false
@@ -154,6 +174,23 @@ class ShiftTradeViewModel: ObservableObject {
         alertTitle = ""
         weekValidationMessage = ""
     }
+    
+    
+    func sendNotification(to token: String, message: String, title: String) {
+        notificationManager.sendSingularPushNotification(token: token, message: message, title: title) { result in
+            switch result {
+            case .success(let success):
+                if success {
+                    print("Notification sent successfully")
+                } else {
+                    print("Failed to send notification")
+                }
+            case .failure(let error):
+                print("Failed to send notification: \(error.localizedDescription)")
+            }
+        }
+    }
+    
     
     // Helper function to format week information for display
     func getWeekDisplayText(for shift: Shift) -> String {
@@ -356,27 +393,9 @@ struct ShiftTradeView: View {
         Task {
             await tradeViewModel.sendTradeRequest(
                 tradedShift: tradedShift,
-                fromUserId: userId,
-                onSuccess: {
-                    // Any additional success handling can go here
-                }
+                fromUserId: userId
             )
+            print("Current User FCM Token: \(profileModel.user?.fcmToken ?? "no token")")
         }
     }
-    
-    
-//    func sendNotification(messageReceiver: DBUser, messageSender: DBUser, text: String) {
-//        NotificationManager.shared.sendSingularPushNotification(token: messageReceiver.fcmToken!, message: text, title: messageSender.name!) { result in
-//            switch result {
-//            case .success(let success):
-//                if success {
-//                    print("Notification sent successfully")
-//                } else {
-//                    print("Failed to send notification")
-//                }
-//            case .failure(let error):
-//                print("Failed to send notification: \(error.localizedDescription)")
-//            }
-//        }
-//    }
 }

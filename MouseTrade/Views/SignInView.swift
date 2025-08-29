@@ -111,6 +111,7 @@ struct SignInView: View {
                 .padding(.bottom, 20)
             }
         }
+        .navigationTitle("")
         .padding(.horizontal, 32)
         .backgroundColour()
         .alert("Error Signing In", isPresented: $showAlert) {

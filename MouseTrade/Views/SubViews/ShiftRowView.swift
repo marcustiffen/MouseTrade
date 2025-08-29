@@ -254,11 +254,6 @@ struct ShiftRowView: View {
             
             // Posted By Row
             HStack {
-//                Image(systemName: "person.circle")
-//                    .foregroundColor(.purple)
-//                
-//                Text("Posted by: \(shift.userName)")
-//                    .foregroundColor(.secondary)
                 
                 Spacer()
                 
@@ -321,25 +316,26 @@ struct ShiftRowView: View {
 //    
 //    static var previews: some View {
 //        let sampleShift = Shift(
-//            id: "shift_001",
-//            userId: "user_123",
-//            userName: "Alice Smith",
-//            hubId: "hub_456",
+//            id: "",
+//            userId: "",
+//            userName: "",
+//            hubId: "",
 //            land: "FantasyLand",
 //            location: "Classics Route 1 - Casey Jr, Pinocchio, Snow White",
-//            date: Date().addingTimeInterval(3600), // 1 hour from now
+//            date: Date().addingTimeInterval(3600),
+//            duration: 8.0,
 //            status: "available",
-//            createdAt: Date().addingTimeInterval(-86400), // 1 day ago
+//            createdAt: Date().addingTimeInterval(-86400),
+//            userWhoAcceptedTrade: "",
 //            acceptedBy: nil
 //        )
 //        
 //        return Group {
 //            List {
-//                ShiftRowView(shift: sampleShift)
+//                ShiftRowView(shift: sampleShift, showHubIdButton: false, isEditMode: .constant(false))
 //                    .previewLayout(.sizeThatFits)
 //                    .padding()
 //            }
 //        }
 //    }
 //}
-

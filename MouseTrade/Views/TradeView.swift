@@ -72,7 +72,7 @@ class TradeViewModel: ObservableObject {
         alertMessage = "Are you sure you want to decline this trade request?"
         pendingTradeAction = {
             Task {
-                await self.declineTrade(trade, offeredShiftId: trade.shiftOffered)
+                await self.declineTrade(trade)
             }
         }
         showingAlert = true
@@ -176,27 +176,48 @@ class TradeViewModel: ObservableObject {
             try await updateTradeStatus(trade, status: "accepted")
             
             // Update both shifts
+            
+//            try await shiftManager.acceptShift(
+//                shiftId: trade.shiftOffered,
+//                acceptedBy: currentUserAcceptedBy,
+//                userWhoAcceptedTrade: currentUserAcceptedBy.userId
+//            )
+//            
+//            try await shiftManager.acceptShift(
+//                shiftId: trade.shiftRequested,
+//                acceptedBy: otherUserAcceptedBy,
+//                userWhoAcceptedTrade: otherUserAcceptedBy.userId
+//            )
+            
             try await shiftManager.acceptShift(
                 shiftId: trade.shiftOffered,
                 acceptedBy: currentUserAcceptedBy,
-                userWhoAcceptedTrade: currentUserAcceptedBy.userId
+                userWhoAcceptedTrade: currentUserAcceptedBy.userId  // Person B (who pressed accept)
             )
-            
+
             try await shiftManager.acceptShift(
                 shiftId: trade.shiftRequested,
                 acceptedBy: otherUserAcceptedBy,
-                userWhoAcceptedTrade: otherUserAcceptedBy.userId
+                userWhoAcceptedTrade: currentUserAcceptedBy.userId  // CHANGED: Also Person B (who pressed accept)
             )
             
             // Notify the other user
             if let userReceivingNotification = try await UserManager.shared.getUser(uid: trade.fromUserId),
                let token = userReceivingNotification.fcmToken {
                 
-                let land = offeredShift.land.replacingOccurrences(of: "_", with: " ")
-                let location = offeredShift.location
+//                let location = offeredShift.location
+//                let formatter = DateFormatter()
+//                formatter.dateStyle = .medium
+//                let date = formatter.string(from: offeredShift.date)
+                
+                let location = requestedShift.location
+                let formatter = DateFormatter()
+                formatter.dateStyle = .medium
+                let date = formatter.string(from: requestedShift.date)
+                
                 sendNotification(
                     to: token,
-                    message: "✅ Your shift at \(land), \(location) has been ACCEPTED!",
+                    message: "✅ Your shift trade request for \(location) on \(date) has been ACCEPTED",
                     title: "MouseTrade"
                 )
             }
@@ -209,19 +230,28 @@ class TradeViewModel: ObservableObject {
         }
     }
 
-    private func declineTrade(_ trade: ShiftTrade, offeredShiftId: String) async {
+    private func declineTrade(_ trade: ShiftTrade) async {
         do {
             try await updateTradeStatus(trade, status: "declined")
             
-            if let offeredShift = try await ShiftManager.shared.getShift(id: offeredShiftId),
+            if let offeredShift = try await ShiftManager.shared.getShift(id: trade.shiftOffered),
+               let requestedShift = try await shiftManager.getShift(id: trade.shiftRequested),
                let userReceivingNotification = try await UserManager.shared.getUser(uid: trade.fromUserId),
                let token = userReceivingNotification.fcmToken {
                 
-                let land = offeredShift.land.replacingOccurrences(of: "_", with: " ")
-                let location = offeredShift.location
+//                let location = offeredShift.location
+//                let formatter = DateFormatter()
+//                formatter.dateStyle = .medium
+//                let date = formatter.string(from: offeredShift.date)
+                
+                let location = requestedShift.location
+                let formatter = DateFormatter()
+                formatter.dateStyle = .medium
+                let date = formatter.string(from: requestedShift.date)
+                
                 sendNotification(
                     to: token,
-                    message: "❌ Your shift at \(land), \(location) has been DECLINED!",
+                    message: "❌ Your shift trade request for \(location) on \(date) has been DECLINED",
                     title: "MouseTrade"
                 )
             }
@@ -246,7 +276,7 @@ class TradeViewModel: ObservableObject {
     
     
     func confirmationAlert() {
-        alertTitle = "Shift swap confirmed"
+        alertTitle = "Shift trade confirmed"
         alertMessage = "View the users HubId in MyShifts"
         showingAlert = true
     }
