@@ -68,6 +68,7 @@ class TradeViewModel: ObservableObject {
     }
     
     func showDeclineTradeAlert(for trade: ShiftTrade) {
+    
         alertTitle = "Decline Trade Request"
         alertMessage = "Are you sure you want to decline this trade request?"
         pendingTradeAction = {
@@ -78,74 +79,8 @@ class TradeViewModel: ObservableObject {
         showingAlert = true
     }
     
-//    private func acceptTrade(_ trade: ShiftTrade) async {
-//        guard let currentUserId = getCurrentUserId() else {
-//            errorMessage = "User not authenticated"
-//            return
-//        }
-//        
-//        do {
-//            // First, get both shifts to get user information
-//            guard let offeredShift = try await shiftManager.getShift(id: trade.shiftOffered),
-//                  let requestedShift = try await shiftManager.getShift(id: trade.shiftRequested) else {
-//                errorMessage = "Could not find shift information"
-//                return
-//            }
-//            
-//            // Create AcceptedByUser objects for the shift transfers
-//            let currentUserAcceptedBy = AcceptedByUser(
-//                userId: currentUserId,
-//                userName: requestedShift.userName, // We'll need to get this from profile or another source
-//                hubId: requestedShift.hubId // We'll need to get this from profile or another source
-//            )
-//            
-//            let otherUserAcceptedBy = AcceptedByUser(
-//                userId: trade.fromUserId,
-//                userName: offeredShift.userName,
-//                hubId: offeredShift.hubId
-//            )
-//                        
-//            // Update the trade status to accepted
-//            try await updateTradeStatus(trade, status: "accepted")
-//            
-//            // Update both shifts - this is the key part:
-//            // The shift that was offered (by fromUser) now gets accepted by the current user (toUser)
-//            try await shiftManager.acceptShift(shiftId: trade.shiftOffered, acceptedBy: currentUserAcceptedBy, userWhoAcceptedTrade: currentUserAcceptedBy.userId)
-//            
-//            // The shift that was requested (by current user) now gets accepted by the fromUser
-//            try await shiftManager.acceptShift(shiftId: trade.shiftRequested, acceptedBy: otherUserAcceptedBy, userWhoAcceptedTrade: "")
-//            
-//            let userReceivingNotification = try await UserManager.shared.getUser(uid: trade.fromUserId)
-//            if let token = userReceivingNotification?.fcmToken {
-//                sendNotification(to: token, message: "Your shift at \(offeredShift.land.replacingOccurrences(of: "_", with: " ")), \(offeredShift.location) has been ACCEPTED!", title: "MouseTrade")
-//            }
-//            
-//            await loadTradeRequests() // Refresh the list
-//            
-//            confirmationAlert()
-//            
-//        } catch {
-//            errorMessage = "Failed to accept trade: \(error.localizedDescription)"
-//        }
-//    }
-//    
-//    private func declineTrade(_ trade: ShiftTrade, offeredShiftId: String) async {
-//        do {
-//            try await updateTradeStatus(trade, status: "declined")
-//            
-//            let offeredShift = try await ShiftManager.shared.getShift(id: offeredShiftId)
-//            let userReceivingNotification = try await UserManager.shared.getUser(uid: trade.fromUserId)
-//            if let token = userReceivingNotification?.fcmToken {
-//                sendNotification(to: token, message: "Your shift at \(String(describing: offeredShift?.land.replacingOccurrences(of: "_", with: " "))), \(String(describing: offeredShift?.location)) has been DECLINED!", title: "MouseTrade")
-//            }
-//            
-//            await loadTradeRequests() // Refresh the list
-//        } catch {
-//            errorMessage = "Failed to decline trade: \(error.localizedDescription)"
-//        }
-//    }
     
-    private func acceptTrade(_ trade: ShiftTrade) async {
+    func acceptTrade(_ trade: ShiftTrade) async {
         guard let currentUserId = getCurrentUserId() else {
             errorMessage = "User not authenticated"
             return
@@ -174,20 +109,6 @@ class TradeViewModel: ObservableObject {
                         
             // Update trade status
             try await updateTradeStatus(trade, status: "accepted")
-            
-            // Update both shifts
-            
-//            try await shiftManager.acceptShift(
-//                shiftId: trade.shiftOffered,
-//                acceptedBy: currentUserAcceptedBy,
-//                userWhoAcceptedTrade: currentUserAcceptedBy.userId
-//            )
-//            
-//            try await shiftManager.acceptShift(
-//                shiftId: trade.shiftRequested,
-//                acceptedBy: otherUserAcceptedBy,
-//                userWhoAcceptedTrade: otherUserAcceptedBy.userId
-//            )
             
             try await shiftManager.acceptShift(
                 shiftId: trade.shiftOffered,
@@ -230,19 +151,13 @@ class TradeViewModel: ObservableObject {
         }
     }
 
-    private func declineTrade(_ trade: ShiftTrade) async {
+    func declineTrade(_ trade: ShiftTrade) async {
         do {
             try await updateTradeStatus(trade, status: "declined")
             
-            if let offeredShift = try await ShiftManager.shared.getShift(id: trade.shiftOffered),
-               let requestedShift = try await shiftManager.getShift(id: trade.shiftRequested),
+            if let requestedShift = try await shiftManager.getShift(id: trade.shiftRequested),
                let userReceivingNotification = try await UserManager.shared.getUser(uid: trade.fromUserId),
                let token = userReceivingNotification.fcmToken {
-                
-//                let location = offeredShift.location
-//                let formatter = DateFormatter()
-//                formatter.dateStyle = .medium
-//                let date = formatter.string(from: offeredShift.date)
                 
                 let location = requestedShift.location
                 let formatter = DateFormatter()
@@ -334,7 +249,7 @@ struct TradeView: View {
                 List {
                     Section(header: Text("Incoming Requests")) {
                         ForEach(viewModel.incomingTradeRequests, id: \.id) { trade in
-                            IncomingTradeRequestRow(trade: trade)
+                            IncomingTradeRequestRow(viewModel: viewModel, trade: trade)
                                 .swipeActions(edge: .leading) {
                                     Button {
                                         viewModel.showAcceptTradeAlert(for: trade)
@@ -386,6 +301,8 @@ struct IncomingTradeRequestRow: View {
     
     @State private var isLoading = false
     @State private var showShiftDetailView = false
+    
+    @ObservedObject var viewModel: TradeViewModel
     
     let trade: ShiftTrade
     
@@ -445,7 +362,7 @@ struct IncomingTradeRequestRow: View {
         }
         .sheet(isPresented: $showShiftDetailView) {
             NavigationStack {
-                ShiftTradeDetailsView(shiftWanted: shiftWanted!, shiftOffered: shiftOffered!)
+                ShiftTradeDetailsView(shiftTrade: trade, shiftWanted: shiftWanted!, shiftOffered: shiftOffered!, tradeViewModel: viewModel)
             }
         }
     }

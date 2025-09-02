@@ -26,6 +26,8 @@ struct SignInView: View {
             Spacer()
             
             CustomTextField(placeholder: "Email", image: "envelope.fill", text: $email)
+                .autocorrectionDisabled(true)
+                .textInputAutocapitalization(.never)
                 .keyboardType(.emailAddress)
             CustomSecureField(placeholder: "Password", image: "lock.fill", text: $password)
             
@@ -99,6 +101,13 @@ struct SignInView: View {
             .frame(maxWidth: .infinity)
             .cornerRadius(8)
             
+            Text("Not associated with Walt Disney Company or its affiliates.")
+                .multilineTextAlignment(.center)
+                .font(.caption)
+                .foregroundStyle(.gray)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity)
+            
             Spacer()
             
             NavigationLink {
@@ -132,6 +141,7 @@ struct SignInView: View {
         .sheet(isPresented: $isPresentPrivacyPolicy) {
             NavigationStack {
                 WebView(url: URL(string: "https://www.mousetrade.app/privacy-policy")!)
+//                WebView(url: URL(string: "https://www.mousetrade.app/home")!)
                     .ignoresSafeArea()
                     .navigationTitle("Privacy Policy")
                     .navigationBarTitleDisplayMode(.inline)

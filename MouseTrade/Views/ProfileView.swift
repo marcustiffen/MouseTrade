@@ -28,6 +28,9 @@ struct ProfileView: View {
                 }
                 
                 Section("General Info") {
+                    Link("Contact us", destination: URL(string: "https://www.mousetrade.app/support")!)
+                        .listRowBackground(Color.white.opacity(0.1))
+                    
                     Button("Sign out") {
                         Task {
                             try profileModel.signOut()

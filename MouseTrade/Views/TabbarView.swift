@@ -118,6 +118,7 @@ struct TabbarView: View {
                 case 2:
                     NavigationStack {
                         TradeView()
+                            .environmentObject(profileModel)
                     }
                 case 3:
                     NavigationStack {
@@ -174,7 +175,6 @@ struct TabbarView: View {
         }
         .navigationBarBackButtonHidden(true)
         .ignoresSafeArea(.container)
-        // Example sheet action for plus button
         .sheet(isPresented: $showCreateShiftSheet, content: {
             NavigationStack {
                 CreateShiftView(showCreateTradeSheet: $showCreateShiftSheet)
@@ -182,6 +182,7 @@ struct TabbarView: View {
             }
         })
     }
+    
     
     private func getIcon(for index: Int) -> String {
         switch index {
@@ -197,7 +198,7 @@ struct TabbarView: View {
         switch index {
         case 0: return "Home"
         case 1: return "Search"
-        case 2: return "Trade"
+        case 2: return "Requests"
         case 3: return "Profile"
         default: return ""
         }

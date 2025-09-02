@@ -103,16 +103,17 @@ struct SignUpView: View {
 //        VStack(spacing: 40) {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 40) {
-                CustomTextField(placeholder: "First name", image: "person.fill", text: $viewModel.firstName)
-                CustomTextField(placeholder: "Last name", image: "person.text.rectangle.fill", text: $viewModel.lastName)
-                CustomTextField(placeholder: "Email", image: "envelope.fill", text: $viewModel.email)
-                    .keyboardType(.emailAddress)
-                CustomSecureField(placeholder: "Password", image: "lock.fill", text: $viewModel.password)
-                CustomTextField(placeholder: "HubId", image: "building.2.fill", text: $viewModel.hubId)
-                
-                
-                CustomPicker(title: "Select your Land", options: landManager.lands, selection: $viewModel.selectedLand) { land in
-                    land.id.replacingOccurrences(of: "_", with: " ")
+                    CustomTextField(placeholder: "First name", image: "person.fill", text: $viewModel.firstName)
+                    CustomTextField(placeholder: "Last name", image: "person.text.rectangle.fill", text: $viewModel.lastName)
+                    CustomTextField(placeholder: "Email", image: "envelope.fill", text: $viewModel.email)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.emailAddress)
+                    CustomSecureField(placeholder: "Password", image: "lock.fill", text: $viewModel.password)
+                    CustomTextField(placeholder: "HubId", image: "building.2.fill", text: $viewModel.hubId)
+                    
+                    
+                    CustomPicker(title: "Select your Land", options: landManager.lands, selection: $viewModel.selectedLand) { land in
+                        land.id.replacingOccurrences(of: "_", with: " ")
                 }
                 
                 Button {
