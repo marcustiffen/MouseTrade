@@ -3,36 +3,6 @@ import FirebaseFirestore
 import Combine
 
 
-@MainActor
-class HomeViewModel: ObservableObject {
-    @Published var shifts: [Shift] = []
-    @Published var isLoading = false
-    @Published var errorMessage: String?
-    
-    
-    private let shiftManager = ShiftManager.shared
-    
-    private var cancellables = Set<AnyCancellable>()
-    
-    
-    func addListenerForMyShifts(for currentUserId: String) {
-        shiftManager.getMyShiftsListener(currentUserId: currentUserId)
-            .sink { completion in
-                // Handle error if needed
-            } receiveValue: { [weak self] shifts in
-                self?.shifts = shifts
-            }
-            .store(in: &cancellables)
-    }
-    
-    
-    func deleteShift(_ shift: Shift) async throws {
-        try await shiftManager.deleteShift(id: shift.id)
-    }
-    
-}
-
-
 
 struct HomeView: View {
     
@@ -65,11 +35,6 @@ struct HomeView: View {
                         }), id: \.id) { shift in
                             ShiftRowView(shift: shift, showHubIdButton: false, isEditMode: $isEditMode)
                                 .listRowBackground(Color.white.opacity(0.1))
-//                                .onTapGesture {
-//                                    if isEditMode == true {
-//                                        selectedShift = shift
-//                                    }
-//                                }
                         }
                     }
                 }
@@ -83,29 +48,9 @@ struct HomeView: View {
         }
         .backgroundColour()
         .navigationTitle("Home")
-//        .sheet(item: $selectedShift) { shift in
-//            NavigationStack {
-//                EditTradeView(viewModel: viewModel, editingShift: shift)
-//                    .environmentObject(profileModel)
-//            }
-//        }
-//        .toolbar {
-//            ToolbarItem(placement: .topBarTrailing) {
-//                Button {
-//                    isEditMode.toggle()
-//                } label: {
-//                    Text(isEditMode == false ? "Edit" : "Done")
-//                }
-//            }
-//        }
     }
     
     func showHubIdButton(_ shift: Shift) -> Bool {
         return shift.userWhoAcceptedTrade == profileModel.user?.uid
     }
 }
-
-
-
-
-
