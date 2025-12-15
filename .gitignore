@@ -12,7 +12,7 @@ build/
 
 # Secrets
 .env
-GoogleService-Info.plist
+GoogleService-Info-Prod.plist
+GoogleService-Info-Staging.plist
 *.xcconfig
-
 
