@@ -75,6 +75,7 @@ struct TradeView: View {
             Button("Confirm") {
                 viewModel.pendingTradeAction?()
                 viewModel.pendingTradeAction = nil
+                viewModel.refreshData()
             }
         } message: {
             Text(viewModel.alertMessage)

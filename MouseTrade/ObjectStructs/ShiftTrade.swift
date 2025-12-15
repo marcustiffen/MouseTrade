@@ -8,7 +8,6 @@ struct ShiftTrade: Codable, Identifiable, Equatable {
     var fromUserId: String
     var toUserId: String
     var status: String
-//    var userWhoAcceptedTrade: String?
     var createdAt: Date
     
     
@@ -19,7 +18,6 @@ struct ShiftTrade: Codable, Identifiable, Equatable {
         fromUserId: String,
         toUserId: String,
         status: String,
-//        userWhoAcceptedTrade: String? = nil,
         createdAt: Date
     ) {
         self.id = id

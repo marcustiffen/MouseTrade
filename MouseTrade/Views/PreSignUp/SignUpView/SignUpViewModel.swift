@@ -1,5 +1,9 @@
 import SwiftUI
 import Foundation
+import FirebaseFirestore
+
+
+
 
 @MainActor
 class SignUpViewModel: ObservableObject {

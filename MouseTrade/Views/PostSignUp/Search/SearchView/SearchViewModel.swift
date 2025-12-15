@@ -56,6 +56,7 @@ class SearchViewModel: ObservableObject {
             await searchShifts(loadMore: true)
         }
     }
+        
     
     @MainActor
     private func searchShifts(loadMore: Bool) async {
@@ -97,28 +98,46 @@ class SearchViewModel: ObservableObject {
                 lastDocument: loadMore ? lastDocument : nil
             )
             
-            let filteredShifts = result.items
+            let newShifts = result.items
             
             if loadMore {
-                let newShifts = filteredShifts.filter { newShift in
+                // Remove any potential duplicates when loading more
+                let filteredNewShifts = newShifts.filter { newShift in
                     !shifts.contains { $0.id == newShift.id }
                 }
-                shifts.append(contentsOf: newShifts)
+                shifts.append(contentsOf: filteredNewShifts)
+                print("Loaded \(filteredNewShifts.count) more shifts. Total: \(shifts.count)")
             } else {
-                shifts = filteredShifts
-                print("Search model shifts count: \(shifts.count)")
+                shifts = newShifts
+                print("Initial load: \(shifts.count) shifts")
             }
             
+            // Update pagination state
             lastDocument = result.lastDocument
-            hasMoreShifts = result.items.count == pageSize && result.lastDocument != nil
+            
+            // More robust hasMoreShifts logic
+            if enableTimeFiltering {
+                // When time filtering is active, we need to be more conservative
+                // We have more shifts if:
+                // 1. We got a lastDocument back (indicating more docs in Firestore), AND
+                // 2. We got at least some results from this query (not empty)
+                hasMoreShifts = result.lastDocument != nil && !newShifts.isEmpty
+            } else {
+                // Standard pagination: more shifts if we got the full page size and have a lastDocument
+                hasMoreShifts = newShifts.count == pageSize && result.lastDocument != nil
+            }
+            
+            print("hasMoreShifts: \(hasMoreShifts), lastDocument exists: \(result.lastDocument != nil)")
             
         } catch {
             errorMessage = "Failed to load shifts: \(error.localizedDescription)"
+            print("Error loading shifts: \(error)")
         }
         
         isLoading = false
         isLoadingMore = false
     }
+    
     
     func loadTradeOptions(for userId: String) async {
         do {

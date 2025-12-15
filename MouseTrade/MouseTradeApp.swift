@@ -1,15 +1,8 @@
 import SwiftUI
+import FirebaseCore
 import Firebase
 import FirebaseMessaging
 import FirebaseAuth
-
-//class AppDelegate: NSObject, UIApplicationDelegate {
-//    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
-//        FirebaseApp.configure()
-//        
-//        return true
-//    }
-//}
 
 
 @main
@@ -20,7 +13,6 @@ struct MouseTradeApp: App {
     
     var body: some Scene {
         WindowGroup {
-//            ContentView()
             SplashView()
                 .preferredColorScheme(.dark)
                 .environmentObject(landManager)
@@ -33,7 +25,8 @@ struct MouseTradeApp: App {
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         // Configure Firebase
-        FirebaseApp.configure()
+//        FirebaseApp.configure()
+        configureFirebase()
 
         // Set UNUserNotificationCenter delegate
         UNUserNotificationCenter.current().delegate = self
@@ -122,5 +115,29 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
             print("Received notification: \(userInfo)")
             completionHandler(.noData)
         }
+    }
+    
+    
+    private func configureFirebase() {
+        #if STAGING
+        print("⚙️ Using STAGING Firebase config")
+        if let filePath = Bundle.main.path(forResource: "GoogleService-Info-Staging", ofType: "plist"),
+           let options = FirebaseOptions(contentsOfFile: filePath) {
+            FirebaseApp.configure(options: options)
+        }
+        #elseif DEBUG
+        print("⚙️ Using DEBUG Firebase config")
+//        if let filePath = Bundle.main.path(forResource: "GoogleService-Info-Staging", ofType: "plist"),
+           if let filePath = Bundle.main.path(forResource: "GoogleService-Info-Prod", ofType: "plist"),
+           let options = FirebaseOptions(contentsOfFile: filePath) {
+            FirebaseApp.configure(options: options)
+        }
+        #else
+        print("⚙️ Using PRODUCTION Firebase config")
+        if let filePath = Bundle.main.path(forResource: "GoogleService-Info-Prod", ofType: "plist"),
+           let options = FirebaseOptions(contentsOfFile: filePath) {
+            FirebaseApp.configure(options: options)
+        }
+        #endif
     }
 }

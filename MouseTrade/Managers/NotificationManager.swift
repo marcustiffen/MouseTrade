@@ -9,7 +9,12 @@ class NotificationManager: ObservableObject {
     private lazy var functions = Functions.functions()
     
     func sendSingularPushNotification(token: String, message: String, title: String, completion: @escaping (Result<Bool, Error>) -> Void) {
-        guard let url = URL(string: "https://us-central1-mousetradeapp.cloudfunctions.net/sendNotification") else {
+//        guard let url = URL(string: "https://us-central1-mousetradeapp.cloudfunctions.net/sendNotification") else {
+//            print("Invalid URL")
+//            return
+//        }
+        
+        guard let url = URL(string: Bundle.main.object(forInfoDictionaryKey: "API_SEND_NOTIFICATION_URL") as! String) else {
             print("Invalid URL")
             return
         }

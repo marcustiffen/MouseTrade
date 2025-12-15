@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseFirestore
 
 
 
@@ -78,15 +77,5 @@ struct SignUpView: View {
         .padding(.horizontal, 32)
         .backgroundColour()
         .navigationTitle("Create Account")
-    }
-}
-
-
-#Preview {
-    NavigationStack {
-        SignUpView(isAuthenticated: .constant(false))
-            .preferredColorScheme(.dark)
-            .environmentObject(LandManager())   // mock environment
-            .environmentObject(ProfileModel()) // mock environment
     }
 }

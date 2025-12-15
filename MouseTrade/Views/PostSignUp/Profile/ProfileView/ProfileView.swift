@@ -27,10 +27,18 @@ struct ProfileView: View {
                     .listRowBackground(Color.white.opacity(0.1))
                 }
                 
-                Section("General Info") {
-                    Link("Contact us", destination: URL(string: "https://www.mousetrade.app/support")!)
+                Section("Contact us") {
+                    Link("Support", destination: URL(string: "https://www.mousetrade.app/support")!)
                         .listRowBackground(Color.white.opacity(0.1))
                     
+                    Link("Give us feedback", destination: URL(string: "https://www.mousetrade.app/feedback")!)
+                        .listRowBackground(Color.white.opacity(0.1))
+                    
+                    Link("Privacy policy", destination: URL(string: "https://www.mousetrade.app/privacy-policy")!)
+                        .listRowBackground(Color.white.opacity(0.1))
+                }
+                
+                Section {
                     Button("Sign out") {
                         Task {
                             try profileModel.signOut()

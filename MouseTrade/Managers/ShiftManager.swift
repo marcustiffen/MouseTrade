@@ -79,16 +79,28 @@ class ShiftManager: ObservableObject {
             .order(by: "date", descending: descending)
     }
     
-    
+
 //    func getMyShiftsListener(currentUserId: String) -> AnyPublisher<[Shift], any Error> {
 //        let shiftsCollection = shiftsCollection.order(by: "date", descending: true)
 //        let (publisher, listener) = shiftsCollection.addSnapshotListener(as: Shift.self)
 //        self.shiftsListener = listener
+//        
 //        return publisher
+//            .map { shifts in
+//                shifts.map { shift in
+//                    var updatedShift = shift
+//                    updatedShift.status = self.determineHomeViewDisplayStatus(shift: shift, currentUserId: currentUserId)
+//                    return updatedShift
+//                }
+//            }
+//            .eraseToAnyPublisher()
 //    }
-
+    
     func getMyShiftsListener(currentUserId: String) -> AnyPublisher<[Shift], any Error> {
-        let shiftsCollection = shiftsCollection.order(by: "date", descending: true)
+        let currentDate = Date()
+        let shiftsCollection = shiftsCollection
+            .whereField("date", isGreaterThan: currentDate)
+            .order(by: "date", descending: true)
         let (publisher, listener) = shiftsCollection.addSnapshotListener(as: Shift.self)
         self.shiftsListener = listener
         
@@ -102,9 +114,9 @@ class ShiftManager: ObservableObject {
             }
             .eraseToAnyPublisher()
     }
+
     
-    
-    // UPDATED: Added startTime and endTime parameters
+    // UPDATED: Fixed getAllShifts method with proper pagination logic
     func getAllShifts(
         dateDescending descending: Bool?,
         forLand land: String?,
@@ -121,6 +133,8 @@ class ShiftManager: ObservableObject {
         
         var query: Query = shiftsCollection
         
+        query = query.whereField("date", isGreaterThan: Date())
+        
         if let status {
             query = query.whereField("status", isEqualTo: status)
         }
@@ -134,28 +148,11 @@ class ShiftManager: ObservableObject {
         }
 
         if let specificDate {
-            // Match shifts on the same calendar day (ignoring time of day)
             let startOfDay = Calendar.current.startOfDay(for: specificDate)
             let endOfDay = Calendar.current.date(byAdding: .day, value: 1, to: startOfDay)!
             query = query.whereField("date", isGreaterThanOrEqualTo: startOfDay)
                          .whereField("date", isLessThan: endOfDay)
         }
-        
-//        // NEW: Start time and end time filtering
-//        if let startTime = startTime {
-//            // Create a date with just the time component from startTime
-//            let timeComponents = Calendar.current.dateComponents([.hour, .minute], from: startTime)
-//            
-//            if let endTime = endTime {
-//                // Filter shifts that start within the time range
-//                let endTimeComponents = Calendar.current.dateComponents([.hour, .minute], from: endTime)
-//                
-//                // Since Firestore queries can be complex with time ranges, we'll do post-processing
-//                // For now, we'll rely on client-side filtering in post-processing
-//                // This approach works well for reasonable dataset sizes
-//            }
-//            // Note: Time filtering will be applied in post-processing below
-//        }
 
         if let minDurationTime, let maxDurationTime {
             query = query.whereField("duration", isGreaterThanOrEqualTo: minDurationTime)
@@ -170,27 +167,73 @@ class ShiftManager: ObservableObject {
             query = query.start(afterDocument: lastDocument)
         }
 
-        query = query.limit(to: count * 2) // Fetch more to account for time filtering
-
-        let result = try await query.getDocumentsWithSnapshot(as: Shift.self)
-        var filteredShifts = result.items
+        // Key fix: When we have time filtering, we need to fetch more documents
+        // and keep track of pagination differently
+        let hasTimeFiltering = startTime != nil
+        let fetchSize = hasTimeFiltering ? count * 3 : count // Fetch 3x when time filtering
         
-        // NEW: Apply time filtering post-fetch
+        query = query.limit(to: fetchSize)
+
+        // We need to get both the documents and the snapshot for proper pagination with filtering
+        let snapshot = try await query.getDocuments()
+        let allFetchedShifts = try snapshot.documents.map { document in
+            try document.data(as: Shift.self)
+        }
+        let originalLastDocument = snapshot.documents.last
+        
+        // Apply time filtering if needed
+        var filteredShifts = allFetchedShifts
         if let startTime = startTime {
             filteredShifts = filterShiftsByTime(
-                shifts: filteredShifts,
+                shifts: allFetchedShifts,
                 startTime: startTime,
                 endTime: endTime
             )
-            
-            // Limit to requested count after filtering
-            if filteredShifts.count > count {
-                filteredShifts = Array(filteredShifts.prefix(count))
-            }
         }
         
-        return (items: filteredShifts, lastDocument: result.lastDocument)
+        // Handle pagination properly based on filtering results
+        var finalShifts: [Shift]
+        var finalLastDocument: DocumentSnapshot?
+        
+        if hasTimeFiltering {
+            // When time filtering, we need to be more careful about pagination
+            if filteredShifts.count >= count {
+                // We have enough filtered results
+                finalShifts = Array(filteredShifts.prefix(count))
+                
+                // Find the DocumentSnapshot that corresponds to our last returned shift
+                if let lastShiftId = finalShifts.last?.id {
+                    finalLastDocument = snapshot.documents.first { doc in
+                        doc.documentID == lastShiftId
+                    }
+                }
+                
+                // If we couldn't find the matching document, fall back to original approach
+                if finalLastDocument == nil && filteredShifts.count > count {
+                    finalLastDocument = originalLastDocument
+                }
+            } else {
+                // We don't have enough filtered results, return what we have
+                finalShifts = filteredShifts
+                
+                // Check if there might be more in Firestore
+                if allFetchedShifts.count == fetchSize && originalLastDocument != nil {
+                    // There might be more documents in Firestore that could pass the filter
+                    finalLastDocument = originalLastDocument
+                } else {
+                    // No more documents in Firestore
+                    finalLastDocument = nil
+                }
+            }
+        } else {
+            // No time filtering - simple case
+            finalShifts = filteredShifts
+            finalLastDocument = originalLastDocument
+        }
+        
+        return (items: finalShifts, lastDocument: finalLastDocument)
     }
+    
     
     // MARK: - Time Filtering Helper
     
@@ -323,9 +366,10 @@ extension ShiftManager {
     /// Get shifts posted by the current user
     private func getMyPostedShifts(currentUserId: String) async throws -> MyShiftsResult {
         let query = db.collection("shifts")
+            .whereField("date", isGreaterThan: Date())
             .whereField("userId", isEqualTo: currentUserId)
             .order(by: "date", descending: true)
-            .limit(to: 50) // Reasonable limit to prevent excessive reads
+            .limit(to: 50)
         
         let snapshot = try await query.getDocuments()
         let shifts = try snapshot.documents.compactMap { document in
@@ -341,6 +385,7 @@ extension ShiftManager {
     /// Get shifts accepted by the current user
     private func getMyAcceptedShifts(currentUserId: String) async throws -> MyShiftsResult {
         let query = db.collection("shifts")
+            .whereField("date", isGreaterThan: Date())
             .whereField("acceptedBy.userId", isEqualTo: currentUserId)
             .order(by: "date", descending: true)
             .limit(to: 50) // Reasonable limit to prevent excessive reads

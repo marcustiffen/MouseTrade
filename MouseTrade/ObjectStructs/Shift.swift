@@ -1,6 +1,8 @@
 import Foundation
 
 
+
+
 struct Shift: Codable, Identifiable, Equatable {
     var id: String // This will be the shift document ID in Firestore
     var userId: String // person who posted the shift
@@ -10,6 +12,7 @@ struct Shift: Codable, Identifiable, Equatable {
     var location: String
     var date: Date
     var duration: Double
+    var deleteDate: Date // Stored in Firebase like other properties
     var status: String // could be "available", "accepted", "rejected"
     var createdAt: Date
     var userWhoAcceptedTrade: String?
@@ -41,10 +44,14 @@ struct Shift: Codable, Identifiable, Equatable {
         self.createdAt = createdAt
         self.userWhoAcceptedTrade = userWhoAcceptedTrade
         self.acceptedBy = acceptedBy
+        
+        // Calculate deleteDate: date + duration (in hours) + 3 months
+        let dateWithDuration = Calendar.current.date(byAdding: .hour, value: Int(duration), to: date) ?? date
+        self.deleteDate = Calendar.current.date(byAdding: .month, value: 3, to: dateWithDuration) ?? dateWithDuration
     }
     
     enum CodingKeys: String, CodingKey {
-        case id, userId, userName, hubId, land, location, date, duration, status, createdAt, userWhoAcceptedTrade, acceptedBy
+        case id, userId, userName, hubId, land, location, date, duration, deleteDate, status, createdAt, userWhoAcceptedTrade, acceptedBy
     }
     
     init(from decoder: any Decoder) throws {
@@ -57,6 +64,7 @@ struct Shift: Codable, Identifiable, Equatable {
         self.location = try container.decode(String.self, forKey: .location)
         self.date = try container.decode(Date.self, forKey: .date)
         self.duration = try container.decode(Double.self, forKey: .duration)
+        self.deleteDate = try container.decode(Date.self, forKey: .deleteDate)
         self.status = try container.decode(String.self, forKey: .status)
         self.createdAt = try container.decode(Date.self, forKey: .createdAt)
         self.userWhoAcceptedTrade = try container.decodeIfPresent(String.self, forKey: .userWhoAcceptedTrade)
@@ -73,6 +81,7 @@ struct Shift: Codable, Identifiable, Equatable {
         try container.encode(self.location, forKey: .location)
         try container.encode(self.date, forKey: .date)
         try container.encode(self.duration, forKey: .duration)
+        try container.encode(self.deleteDate, forKey: .deleteDate)
         try container.encode(self.status, forKey: .status)
         try container.encode(self.createdAt, forKey: .createdAt)
         try container.encodeIfPresent(self.userWhoAcceptedTrade, forKey: .userWhoAcceptedTrade)
@@ -83,6 +92,7 @@ struct Shift: Codable, Identifiable, Equatable {
         return lhs.id == rhs.id
     }
 }
+
 
 // Separate struct for the acceptedBy field to match your Firebase structure
 struct AcceptedByUser: Codable {
